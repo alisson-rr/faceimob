@@ -11,6 +11,7 @@ import {
   useAutomationSettings, useDistributionGroups, useLeadDetail, useNowTicker,
 } from "@/components/leads";
 import { useAuth } from "@/contexts/AuthContext";
+import { limparRetornoPendente, marcarRetornoPendente, pedidoNaTela } from "@/lib/retornoPendente";
 import TaskPanel from "@/components/TaskPanel";
 import VisitPanel from "@/components/VisitPanel";
 import { toast } from "@/components/ui/sonner";
@@ -90,6 +91,12 @@ export default function LeadDetailModal({
   // lista de Leads e pelo funil, e a próxima ação (que decide o bloqueio dos
   // 20) não pode existir num host e faltar no outro.
   const [askNextAction, setAskNextAction] = useState(false);
+  // Pedido na tela: o RetornoPendenteDialog global não abre outro por cima.
+  useEffect(() => {
+    if (!askNextAction) return;
+    pedidoNaTela.entrou();
+    return pedidoNaTela.saiu;
+  }, [askNextAction]);
   // Mensagem pronta antes de abrir o WhatsApp (03/10/2026).
   const [whatsappAberto, setWhatsappAberto] = useState(false);
   const [anuncioAberto, setAnuncioAberto] = useState(false);
@@ -223,7 +230,9 @@ export default function LeadDetailModal({
     if (await touchFirstContact()) toast.success(`Lead movido para ${primeiroContato}`, { duration: 2500 });
     // A agenda vem depois da tentativa real de contato, nunca como primeira
     // saída ao assumir o lead.
-    if (writable) setAskNextAction(true);
+    if (!writable) return;
+    if (user?.id) marcarRetornoPendente(lead.id, user.id);
+    setAskNextAction(true);
   };
 
   const submitComment = async () => {
@@ -708,7 +717,7 @@ export default function LeadDetailModal({
       {askNextAction && (
         <NextActionDialog
           lead={lead}
-          onClose={() => setAskNextAction(false)}
+          onClose={() => { limparRetornoPendente(); setAskNextAction(false); }}
           onSaved={() => { setPegoAgora(lead.id); onStageChanged?.(); }}
         />
       )}

@@ -31,6 +31,7 @@ vi.mock("@/components/engagement", () => ({
 }));
 vi.mock("@/components/RoleSwitcher", () => ({ RoleSwitcher: () => null }));
 vi.mock("@/components/NotificationBell", () => ({ default: () => null }));
+vi.mock("@/components/leads/RetornoPendenteDialog", () => ({ RetornoPendenteDialog: () => null }));
 vi.mock("@/components/shared/Logo", () => ({ Logo: () => null }));
 
 // jsdom não tem matchMedia; 1024 px de largura = desktop no `useIsMobile`.

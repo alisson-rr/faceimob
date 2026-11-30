@@ -11,6 +11,7 @@ import { BrandMotif } from "@/components/shared/BrandMotif";
 
 import { useAuth } from "@/contexts/AuthContext";
 import { AvisoSessaoExpirada } from "@/components/layout/AvisoSessaoExpirada";
+import { RetornoPendenteDialog } from "@/components/leads/RetornoPendenteDialog";
 import { Trophy } from "lucide-react";
 import { useGameRanking } from "@/hooks/useGameRanking";
 import { cn } from "@/lib/utils";
@@ -148,6 +149,7 @@ export default function AppLayout() {
             </div>
           </header>
           <AvisoSessaoExpirada />
+          <RetornoPendenteDialog />
 
           <div className="gradient-premium flex-1">
             <div className="mx-auto w-full max-w-[1600px] px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
