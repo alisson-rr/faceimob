@@ -54,6 +54,11 @@ vi.mock("@/components/pipeline/data", () => ({
 }));
 
 vi.mock("@/integrations/supabase/leads", () => ({ listDeveloperProjects: async () => [] }));
+const releitura = vi.hoisted(() => ({ atual: null as Record<string, unknown> | null }));
+vi.mock("@/integrations/supabase/newSchema", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/integrations/supabase/newSchema")>()),
+  listLegacyDeals: async () => (releitura.atual ? [releitura.atual] : []),
+}));
 vi.mock("@/integrations/supabase/cca", () => ({ usePosicaoNaFilaCca: () => null }));
 // A faixa "Próximo passo" tem teste próprio (DealDocumentUpload); aqui o assunto é o salvar da ficha.
 vi.mock("@/components/DealDocumentUpload", () => ({ default: () => null }));
@@ -319,5 +324,52 @@ describe("DealDetailModal · análise do CCA", () => {
     } finally {
       auth.revisaCca = true;
     }
+  });
+});
+
+/**
+ * Reativado em outra tela, o negócio abria com a cópia antiga da lista (OFF) e
+ * o salvamento de "Enviar ao gerente" tentava gravar OFF de volta (01/12/2026).
+ */
+describe("DealDetailModal · situação relida do banco ao abrir", () => {
+  afterEach(() => { releitura.atual = null; });
+
+  it("grava o Status 2 que está no banco, não o OFF da cópia da lista", async () => {
+    releitura.atual = {
+      id: "d7", status: "INCOMPLETO", status_detail: "INCOMPLETO", outcome: "open",
+      lost_reason: null, status_group_id: null, month_base: "11/2026", stage: "incomplete",
+    };
+    const container = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(container);
+    montados.push({ root, container });
+    const onSave = vi.fn(async (_deal: SaveLegacyDealInput) => undefined);
+    await act(async () => {
+      root.render(
+        <DealDetailModal
+          deal={{
+            id: "d7", client: "Cliente Reativado", developer: "Construtora Um", developer_id: "d1",
+            project: "Residencial Um", unit: "101", status: "OFF", status_detail: "OFF", outcome: "lost",
+            lost_reason: "OFF", stage: "incomplete", broker1: "Corretor E2E", broker1_id: "u1", manager1: "",
+            deal_value: 0, active: false, created_at: "2026-09-01T12:00:00.000Z", month_base: "11/2026", notes: "",
+          }}
+          open
+          onClose={() => undefined}
+          onSave={onSave}
+          people={[corretor]}
+          developers={[{ id: "d1", name: "Construtora Um" }]}
+          stages={etapas}
+        />,
+      );
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    const confirmar = [...document.body.querySelectorAll("button")]
+      .find((b) => /confirmar alterações/i.test(b.textContent ?? ""));
+    if (!confirmar) throw new Error("o botão de confirmar sumiu do rodapé");
+    await act(async () => {
+      confirmar.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(onSave, "a ficha não chegou a salvar").toHaveBeenCalled();
+    expect(onSave.mock.calls[0][0]).toMatchObject({ status: "INCOMPLETO", outcome: "open", lost_reason: null });
   });
 });
