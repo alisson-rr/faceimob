@@ -494,8 +494,39 @@ export async function contarLeadsRecebidos(
   };
 }
 
+/**
+ * Colunas da lista: todas menos `raw_payload` (01/12/2026). O conteúdo bruto do
+ * formulário e da integração é ~25% do peso e só a ficha do lead usa
+ * (`getLeadPayload`); a tela de Leads rebaixava esse peso a cada recarga.
+ * Coluna nova em `leads` entra aqui para aparecer nas listas.
+ */
+const LEAD_COLUNAS_DA_LISTA = [
+  "id", "full_name", "phone", "phone_raw", "email", "document", "source_id", "distribution_group_id",
+  "form_id", "external_id", "campaign_id", "campaign_name", "adset_id", "adset_name", "ad_id", "ad_name",
+  "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "landing_page", "status",
+  "funnel_stage", "assigned_to", "assigned_at", "attend_deadline", "first_contact_at", "last_activity_at",
+  "next_action_at", "sdr_qualified_at", "converted_at", "lost_reason", "lost_at", "notes", "created_at",
+  "updated_at", "converted_deal_id", "roulette_misses", "ultimo_corretor_id", "whatsapp_user_id",
+].join(",");
+
+/** O `raw_payload` de um lead, que a lista não traz. */
+export async function getLeadPayload(id: string): Promise<Record<string, unknown> | null> {
+  const { data, error } = await untyped.from("leads").select("raw_payload").eq("id", id).maybeSingle();
+  asError("leads", error);
+  const bruto = (data as { raw_payload?: unknown } | null)?.raw_payload;
+  return bruto == null ? null : asRecord(bruto);
+}
+
+/** O lead da lista completado com o `raw_payload` lido à parte. */
+export const comPayload = (lead: LeadRecord, payload: Record<string, unknown> | null): LeadRecord => ({
+  ...lead,
+  raw_payload: payload,
+  form_answers: asRecord(payload?.fields),
+  tracking: payload ?? {},
+});
+
 export async function listLeads(options: ListLeadsOptions = {}): Promise<LeadRecord[]> {
-  let query = db.from("leads").select("*").order("created_at", { ascending: false });
+  let query = untyped.from("leads").select(LEAD_COLUNAS_DA_LISTA).order("created_at", { ascending: false });
   if (options.statuses?.length) query = query.in("status", options.statuses);
   if (options.ids?.length) query = query.in("id", options.ids);
   const filtro = options.search ? leadSearchFilter(options.search) : null;
@@ -513,7 +544,7 @@ export async function listLeads(options: ListLeadsOptions = {}): Promise<LeadRec
   const EM_OPERACAO: LeadStatus[] = ["assigned", "attending", "in_progress"];
   const pedeEmOperacao = !options.statuses?.length || options.statuses.some((st) => EM_OPERACAO.includes(st));
   const aguardando = !options.ids?.length && !filtro && !options.createdFrom && pedeEmOperacao
-    ? db.from("leads").select("*").in("status", EM_OPERACAO)
+    ? untyped.from("leads").select(LEAD_COLUNAS_DA_LISTA).in("status", EM_OPERACAO)
       .order("assigned_at", { ascending: false, nullsFirst: false }).limit(LEADS_PAGE_SIZE)
     : null;
 
@@ -546,10 +577,14 @@ export async function listLeads(options: ListLeadsOptions = {}): Promise<LeadRec
 
   const recomeco = !recomecoRes.error && typeof recomecoRes.data === "string" ? Date.parse(recomecoRes.data) : NaN;
 
-  const naLista = new Set((leadsRes.data || []).map((row) => row.id));
+  // A lista de colunas é texto montado em tempo de execução: o parser de tipos
+  // do supabase-js não a lê, então a linha volta tipada aqui, na fronteira.
+  const daLista = (leadsRes.data ?? []) as unknown as DecoratableLead[];
+  const emOperacao = (aguardandoRes?.data ?? []) as unknown as DecoratableLead[];
+  const naLista = new Set(daLista.map((row) => row.id));
   const linhas = [
-    ...(leadsRes.data || []),
-    ...(aguardandoRes?.data || []).filter((row) => !naLista.has(row.id)),
+    ...daLista,
+    ...emOperacao.filter((row) => !naLista.has(row.id)),
   ];
 
   return linhas

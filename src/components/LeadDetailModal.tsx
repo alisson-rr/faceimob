@@ -12,6 +12,7 @@ import {
 } from "@/components/leads";
 import { useAuth } from "@/contexts/AuthContext";
 import { limparRetornoPendente, marcarRetornoPendente, pedidoNaTela } from "@/lib/retornoPendente";
+import { cardDoLead } from "@/lib/cardDoLeadAberto";
 import TaskPanel from "@/components/TaskPanel";
 import VisitPanel from "@/components/VisitPanel";
 import { toast } from "@/components/ui/sonner";
@@ -31,6 +32,7 @@ import {
   ATTACHMENT_HINT, FUNNEL_STAGES, LEAD_ROADMAP, OPEN_LEAD_STATUSES, funnelStageLabel, funnelStageTone,
   leadStatusLabel, leadStatusTone,
   attendSecondsLeft, canWriteLead, formatCountdown, canClaim, isLeadUnattended, trackingFields,
+  comPayload,
   type LeadRecord, type LeadAttachment,
   type LeadFunnelStage, type LeadPatch,
 } from "@/integrations/supabase/leads";
@@ -91,6 +93,13 @@ export default function LeadDetailModal({
   // lista de Leads e pelo funil, e a próxima ação (que decide o bloqueio dos
   // 20) não pode existir num host e faltar no outro.
   const [askNextAction, setAskNextAction] = useState(false);
+  // Card aberto segura a recarga da lista que vem do Realtime (cardDoLeadAberto).
+  const cardNaTela = open && Boolean(lead);
+  useEffect(() => {
+    if (!cardNaTela) return;
+    cardDoLead.abriu();
+    return cardDoLead.fechou;
+  }, [cardNaTela]);
   // Pedido na tela: o RetornoPendenteDialog global não abre outro por cima.
   useEffect(() => {
     if (!askNextAction) return;
@@ -115,7 +124,7 @@ export default function LeadDetailModal({
   const commentId = useId();
 
   const {
-    events, comments, attachments, isPending: detailPending, error: detailError, reload,
+    events, comments, attachments, payload, isPending: detailPending, error: detailError, reload,
   } = useLeadDetail(lead?.id, open);
   // O grupo de distribuição não aparecia em lugar nenhum do detalhe: com leads
   // circulando 20 vezes, saber por qual fila ele passa deixou de ser cosmético.
@@ -163,12 +172,14 @@ export default function LeadDetailModal({
   const abaHistoricoId = `lead-aba-historico-${lead?.id ?? "novo"}`;
 
   if (!lead) return null;
+  // A lista não traz o `raw_payload`: a ficha usa o lido à parte (`useLeadDetail`).
+  const completo = payload !== undefined ? comPayload(lead, payload) : lead;
 
   const arrived = new Date(lead.created_at);
   const lastActivity = new Date(lead.last_activity_at || lead.created_at);
   const inactiveHours = (Date.now() - lastActivity.getTime()) / 3_600_000;
-  const answers: Record<string, unknown> = lead.form_answers || {};
-  const threeCAnswers = record(record(record(lead.raw_payload?.integracoes).tres_c).dados_adicionais);
+  const answers: Record<string, unknown> = completo.form_answers || {};
+  const threeCAnswers = record(record(record(completo.raw_payload?.integracoes).tres_c).dados_adicionais);
   const digits = (lead.phone || "").replace(/\D/g, "");
   const waLink = digits
     ? `https://wa.me/${digits.startsWith("55") ? digits : `55${digits}`}?text=${encodeURIComponent(`Olá ${lead.name}, tudo bem?`)}`
@@ -177,7 +188,7 @@ export default function LeadDetailModal({
   // Pegou por esta ficha: o botão some na hora, sem esperar a lista recarregar
   // (a cópia antiga do lead oferecia "Pegar lead" de novo — ação dupla).
   const claimable = canClaim(lead, profileId) && pegoAgora !== lead.id;
-  const tracking = trackingFields(lead);
+  const tracking = trackingFields(completo);
   const grupo = (groupsQuery.data ?? []).find((item) => item.id === lead.distribution_group_id);
   const semAtendimento = isLeadUnattended(lead, settingsQuery.data?.roulette_max_rounds ?? 0);
   const encerravel = !["converted", "lost", "discarded"].includes(lead.status)
@@ -507,7 +518,7 @@ export default function LeadDetailModal({
               <LinkRow k="Página de origem" href={lead.landing_page} />
               <LinkRow
                 k="Pasta de documentos"
-                href={typeof lead.tracking.pasta_drive === "string" ? lead.tracking.pasta_drive : null}
+                href={typeof completo.tracking.pasta_drive === "string" ? completo.tracking.pasta_drive : null}
               />
               <Row k="Corretor" v={lead.broker_name} />
               <Row k="Atribuído em" v={lead.assigned_at ? dateTime(lead.assigned_at) : null} />

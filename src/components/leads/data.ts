@@ -9,6 +9,7 @@
  * invalida as chaves de registro de lead.
  */
 import { useEffect, useState } from "react";
+import { cardDoLead } from "@/lib/cardDoLeadAberto";
 import { recargaEspalhada } from "@/lib/recargaEspalhada";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,6 +19,7 @@ import {
   listDeveloperProjects,
   listDevelopers,
   listLeadAttachments,
+  getLeadPayload,
   listLeadComments,
   listLeadEvents,
   listDistributionGroups,
@@ -241,6 +243,13 @@ export function useLeadDetail(leadId: string | undefined, open: boolean) {
     queryFn: () => listLeadAttachments(leadId as string),
     enabled,
   });
+  // A lista não traz o `raw_payload` (respostas do formulário, rastreio): só o
+  // lead aberto o lê (01/12/2026).
+  const payload = useQuery({
+    queryKey: [...key, "payload"],
+    queryFn: () => getLeadPayload(leadId as string),
+    enabled,
+  });
 
   // Comentário e anexo de outra pessoa entram no histórico enquanto o modal
   // está aberto; sem isso, quem está olhando o lead não vê a movimentação.
@@ -259,6 +268,8 @@ export function useLeadDetail(leadId: string | undefined, open: boolean) {
     events: events.data ?? [],
     comments: comments.data ?? [],
     attachments: attachments.data ?? [],
+    /** `undefined` enquanto não leu: a ficha usa o que veio com o lead. */
+    payload: payload.data,
     isPending: enabled && (events.isPending || comments.isPending || attachments.isPending),
     // Sem isto, falha de rede ou recusa da RLS mostrava "Sem histórico" — o
     // mesmo texto de um lead que acabou de nascer. O primeiro erro basta: as
@@ -308,7 +319,9 @@ export function useLeadsRealtime(channelName = "leads-page") {
     // inteira em toda tela de Leads aberta e afogou o banco — o Dashboard
     // ficou sem carregar. O primeiro evento agenda; os da janela entram nela.
     // 27/11/2026: além de juntar, espalha — as telas abertas não recarregam no mesmo segundo.
-    const invalidar = recargaEspalhada(() => { void queryClient.invalidateQueries({ queryKey: leadKeys.records }); }, 1_500, 3_000);
+    // 01/12/2026: com o card do lead aberto, a recarga espera o card fechar.
+    const recarregar = () => { void queryClient.invalidateQueries({ queryKey: leadKeys.records }); };
+    const invalidar = recargaEspalhada(() => cardDoLead.quandoLivre(recarregar), 1_500, 3_000);
     const channel = supabase
       .channel(channelName)
       .on("postgres_changes", { event: "*", schema: "public", table: "leads" }, invalidar)
