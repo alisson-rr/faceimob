@@ -726,7 +726,8 @@ export default function DealDocumentUpload({
   const pendenciaDoContrato = bareStatus(statusDetail ?? "") === "VIROU NEGÓCIO COM PENDÊNCIAS";
   // Status 2 em pendência (0294): devolução para correção, mesmo com o caso numa
   // coluna de análise (NEG-001243 ficou em AGUARDANDO RETORNO AGÊNCIA).
-  const pendenciaPeloStatus2 = /^PENDENTE/.test(bareStatus(statusDetail ?? ""));
+  // BACEN (0370): restrição do cliente devolvida ao comercial — vale como pendência.
+  const pendenciaPeloStatus2 = /^(PENDENTE|BACEN$)/.test(bareStatus(statusDetail ?? ""));
   const canAttach = canUpload
     && (pendenciaDoContrato || pendenciaPeloStatus2 || canAttachNow({ status, isAdmin, hasCcaReview: can("cca.review"), caseStatus }));
   // Caso aberto na CCA prende o dossiê aprovado. Um caso parado de meses atrás
@@ -785,7 +786,7 @@ export default function DealDocumentUpload({
   // PENDENTE P/ VIRAR NEGÓCIO (13/10/2026) é a pendência do 2º envio: o caminho é
   // "Reenviar análise p/ virar negócio", não a Esteira Ágil.
   const pendenteParaVirar = /^PENDENTE P\/ VIRAR/.test(bareStatus(statusDetail ?? ""));
-  const emPendencia = caseStatus === "pending_documents" || /^PENDENTE/.test(bareStatus(statusDetail ?? ""));
+  const emPendencia = caseStatus === "pending_documents" || pendenciaPeloStatus2;
   const casoEmAnalise = caseStatus === "under_review" || caseStatus === "sent_to_agency" || caseStatus === "sent_to_developer";
   const pendenciaDeVirar = pendenteParaVirar || (caseStatus === "pending_documents" && review?.review_esteira === "virar");
   const reenvioPendente = emPendencia && (!casoEmAnalise || pendenciaPeloStatus2) && !pendenciaDeVirar;
