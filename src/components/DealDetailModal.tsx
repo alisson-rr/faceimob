@@ -9,7 +9,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import type { DealStage } from "@/types/crm";
 import { toast } from "@/hooks/use-toast";
 import {
-  dealStageCodeFor, primaryRole, type PersonRecord, type SaveLegacyDealInput,
+  dealStageCodeFor, listLegacyDeals, primaryRole, type PersonRecord, type SaveLegacyDealInput,
 } from "@/integrations/supabase/newSchema";
 import {
   DealCcaPanel, DealCommentsPanel, DealForm, dealDocumentNumberError, dealRequiredError, saveCcaAnalysis, useDealWriteLock,
@@ -165,6 +165,36 @@ export default function DealDetailModal({
 
   const patch = (next: Partial<SaveLegacyDealInput>) =>
     setForm((previous) => ({ ...previous, ...next }));
+
+  // A ficha nasce da cópia que a lista guardou. Reativado em outra tela (ou com
+  // a lista ainda não recarregada), o negócio abria como OFF e o primeiro
+  // salvamento — inclusive o de "Enviar ao gerente" — tentava gravar OFF de
+  // volta e era recusado (01/12/2026). Relê a situação no banco ao abrir; só
+  // troca se a pessoa ainda não mexeu no Status 2.
+  const statusAoAbrir = deal?.status;
+  useEffect(() => {
+    const idAberto = deal?.id;
+    if (!idAberto) return;
+    const controle = new AbortController();
+    listLegacyDeals(controle.signal, { ids: [idAberto] })
+      .then(([atual]) => {
+        if (!atual || atual.status === statusAoAbrir) return;
+        setForm((previous) => previous.status !== statusAoAbrir ? previous : {
+          ...previous,
+          status: atual.status,
+          status_detail: atual.status_detail,
+          status_group_id: atual.status_group_id,
+          status_group_code: atual.status_group_code,
+          lost_reason: atual.lost_reason,
+          outcome: atual.outcome,
+          month_base: atual.month_base,
+          stage: atual.stage,
+          stage_id: atual.stage_id,
+        });
+      })
+      .catch(() => { /* sem releitura: segue com a cópia da lista, como antes */ });
+    return () => controle.abort();
+  }, [deal?.id, statusAoAbrir]);
 
   /** Grava o negócio. Devolve o id gravado, ou `null` quando nada foi gravado
    *  (a recusa já foi mostrada). `fechar: false` mantém a ficha aberta. */
