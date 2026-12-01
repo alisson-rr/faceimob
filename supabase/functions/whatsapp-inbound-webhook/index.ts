@@ -765,10 +765,19 @@ Deno.serve(async (req) => {
     const atenderDestinatario = async (msg: InboundMessage, contato: Contato): Promise<boolean> => {
       const phone = contato.phone;
       if (!phone) return false;
-      const { data: ehDestinatario, error } = await supabase.rpc("relatorio_meta_e_destinatario", { p_telefone: phone });
+      // 01/12/2026: a consulta falhou num travamento do banco (30/11, 09:16) e o
+      // clique em "Receber relatório" caiu como número da casa — registrado como
+      // ignorado, sem resposta. Tenta de novo e, se seguir falhando, vale a
+      // lista fixa dos números da casa.
+      const conferir = () => supabase.rpc("relatorio_meta_e_destinatario", { p_telefone: phone });
+      let { data: ehDestinatario, error } = await conferir();
+      if (error) {
+        await new Promise((r) => setTimeout(r, 1500));
+        ({ data: ehDestinatario, error } = await conferir());
+      }
       if (error) {
         console.error("whatsapp-inbound: falha ao conferir destinatário do relatório —", error.message);
-        return false;
+        ehDestinatario = numeroIgnorado(phone);
       }
       if (ehDestinatario !== true) return false;
       if (!(msg.tipo === "texto" && pedeRelatorio(msg.text))) {
