@@ -277,7 +277,7 @@ describe("MetaCampaignActions", () => {
     expect(onDone).not.toHaveBeenCalled();
   });
 
-  it("compacto: +20% abre a confirmação já preenchida e manda o degrau sem aviso de aprendizado", async () => {
+  it("compacto: +29% abre a confirmação já preenchida e manda o degrau sem aviso de aprendizado", async () => {
     m.invoke.mockResolvedValue(feito("executada"));
     container = document.createElement("div");
     document.body.appendChild(container);
@@ -288,13 +288,13 @@ describe("MetaCampaignActions", () => {
       </QueryClientProvider>,
     );
     const el = container;
-    await vi.waitFor(() => expect(el.querySelector('[aria-label^="Subir 20%"]')).not.toBeNull());
-    clicar(el.querySelector<HTMLButtonElement>('[aria-label^="Subir 20%"]') ?? undefined);
-    await vi.waitFor(() => expect(dialogo()?.querySelector("input")?.value).toBe("60,00"));
+    await vi.waitFor(() => expect(el.querySelector('[aria-label^="Subir 29%"]')).not.toBeNull());
+    clicar(el.querySelector<HTMLButtonElement>('[aria-label^="Subir 29%"]') ?? undefined);
+    await vi.waitFor(() => expect(dialogo()?.querySelector("input")?.value).toBe("64,50"));
     expect(dialogo()!.textContent).toContain("sem reiniciar o aprendizado");
     clicar(botao(dialogo()!, "Mudar verba na Meta"));
     await vi.waitFor(() => expect(m.invoke).toHaveBeenCalledWith("meta-campaign-action", {
-      body: { campaign_id: "camp-1", acao: "verba", verba_diaria: 60 },
+      body: { campaign_id: "camp-1", acao: "verba", verba_diaria: 64.5 },
     }));
   });
 
