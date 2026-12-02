@@ -46,11 +46,11 @@ export function PageHeader({ title, description, eyebrow, icon: Icon, actions, p
         {eyebrow && <p className="text-eyebrow mb-1.5">{eyebrow}</p>}
         <div className="flex items-center gap-2.5">
           {Icon && (
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+            <span className="cabecalho-icone grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
               <Icon className="h-[18px] w-[18px]" />
             </span>
           )}
-          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{title}</h1>
+          <h1 className="cabecalho-titulo font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{title}</h1>
         </div>
         {description && <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{description}</p>}
       </div>
