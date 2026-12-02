@@ -360,12 +360,12 @@ export default function Dashboard() {
   );
 
   return (
-    <>
+    // `visual-colorido` (02/12/2026): cabeçalho, cartões, controles e funil com
+    // relevo. Para voltar ao visual anterior, basta tirar a classe.
+    <div className="visual-colorido">
       {header}
 
-      {/* `visual-colorido` (02/12/2026): cartões com relevo e o funil colorido.
-          Para voltar ao visual anterior, basta tirar a classe. */}
-      <div className="visual-colorido flex flex-col gap-5">
+      <div className="flex flex-col gap-5">
         {/* Funil em evidência (pedido de 21/11/2026): para a liderança os cartões
             ficam recolhidos abaixo dele; quem não tem funil vê os cartões abertos. */}
         {temFunil ? (
@@ -496,6 +496,6 @@ export default function Dashboard() {
           )}
         </Tabs>
       </div>
-    </>
+    </div>
   );
 }
