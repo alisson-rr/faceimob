@@ -348,7 +348,8 @@ export default function Leads() {
   const truncated = base.length >= LEADS_PAGE_SIZE || leads.length >= LEADS_PAGE_SIZE;
 
   return (
-    <div className="space-y-5">
+    // Visual colorido (02/12/2026): painéis, colunas do funil e controles com relevo.
+    <div className="visual-colorido space-y-5">
       <p aria-live="polite" className="sr-only">{anuncioBusca}</p>
       <PageHeader
         title="Leads"

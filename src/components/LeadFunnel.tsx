@@ -372,11 +372,11 @@ export default function LeadFunnel({
             // repintava os cartões das oito colunas (trace, CPU 4x: pintura de
             // ~130 para ~20 ms/s). Isolar só o cronômetro não adiantou.
             <div key={stage.key} className="w-[260px] min-w-[260px] shrink-0 will-change-transform">
-              <div className={cn("flex items-center justify-between rounded-t-xl border-x border-t px-3 py-2", accent, surface)}>
+              <div className={cn("coluna-topo-relevo flex items-center justify-between rounded-t-xl border-x border-t px-3 py-2", accent, surface)}>
                 <span className="text-eyebrow">{stage.label}</span>
                 <Badge variant="outline" className="tabular-nums">{num(items.length)}</Badge>
               </div>
-              <div className={cn("min-h-[400px] space-y-2 rounded-b-xl border bg-card/40 p-2", accent)}>
+              <div className={cn("coluna-relevo min-h-[400px] space-y-2 rounded-b-xl border bg-card/40 p-2", accent)}>
                 {items.map((lead) => (
                   <LeadCardMini
                     key={lead.id}
@@ -534,7 +534,7 @@ const LeadCardMini = memo(function LeadCardMini({
   return (
     <div
       className={cn(
-        "rounded-xl border px-3 py-2 transition-colors",
+        "cartao-lead rounded-xl border px-3 py-2 transition-colors",
         stageSurface[stageTone],
         claimable ? "border-primary/70 ring-1 ring-primary/40"
           : overdue ? "border-destructive/70 ring-1 ring-destructive/40" : "border-border",

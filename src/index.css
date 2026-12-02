@@ -417,6 +417,28 @@
   }
   .visual-colorido .cabecalho-titulo { text-shadow: 0 3px 10px rgb(0 0 0 / 0.4); }
 
+  /*
+   * Funil de Leads (02/12/2026): colunas afundadas e cartões com sombra curta.
+   * Sombra leve de propósito: são centenas de cartões e o Android pinta tudo.
+   */
+  .visual-colorido .coluna-topo-relevo {
+    box-shadow: 0 6px 14px rgb(2 8 24 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.1);
+  }
+  .visual-colorido .coluna-relevo {
+    background-color: hsl(222 60% 10% / 0.45);
+    box-shadow: inset 0 6px 14px rgb(0 0 0 / 0.35), 0 8px 18px rgb(2 8 24 / 0.35);
+  }
+  .visual-colorido .cartao-lead {
+    box-shadow: 0 3px 8px rgb(2 8 24 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.07);
+  }
+  .light .visual-colorido .coluna-relevo {
+    background-color: hsl(214 50% 95%);
+    box-shadow: inset 0 3px 8px rgb(20 50 110 / 0.1);
+  }
+  .light .visual-colorido .cartao-lead {
+    box-shadow: 0 2px 6px rgb(20 50 110 / 0.12), inset 0 1px 0 #fff;
+  }
+
   .selo-relevo {
     box-shadow: 0 3px 8px rgb(0 0 0 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.18), inset 0 -2px 4px rgb(0 0 0 / 0.18);
   }
