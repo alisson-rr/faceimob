@@ -381,6 +381,36 @@
     box-shadow: inset 0 3px 8px rgb(20 50 110 / 0.15);
   }
 
+  /* Barra do topo (02/12/2026): painel com relevo; seletores e ícones como botões em 3D. */
+  .barra-relevo {
+    background-image: linear-gradient(180deg, hsl(220 50% 17% / 0.92) 0%, hsl(222 55% 12% / 0.92) 100%);
+    box-shadow: 0 8px 22px rgb(2 8 24 / 0.45), inset 0 -1px 0 rgb(255 255 255 / 0.05), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  }
+  .light .barra-relevo {
+    background-image: linear-gradient(180deg, rgb(255 255 255 / 0.95), hsl(214 60% 97% / 0.95));
+    box-shadow: 0 6px 18px rgb(20 50 110 / 0.1);
+  }
+  .barra-relevo :is(button[role="combobox"], button[aria-haspopup], button[aria-label]):not([data-sidebar]):not([role="dialog"] *):not([role="menu"] *) {
+    border-radius: 0.75rem;
+    background-image: linear-gradient(160deg, hsl(218 50% 30% / 0.7), hsl(222 58% 17% / 0.85));
+    box-shadow: 0 6px 14px rgb(2 8 24 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.12), inset 0 -2px 4px rgb(0 0 0 / 0.25);
+  }
+  .light .barra-relevo :is(button[role="combobox"], button[aria-haspopup], button[aria-label]):not([data-sidebar]):not([role="dialog"] *):not([role="menu"] *) {
+    background-image: linear-gradient(160deg, #ffffff, hsl(214 60% 95%));
+    box-shadow: 0 4px 10px rgb(20 50 110 / 0.12), inset 0 1px 0 #fff;
+  }
+  .avatar-relevo {
+    box-shadow: 0 4px 10px rgb(0 0 0 / 0.35), 0 0 0 2px rgb(255 255 255 / 0.12);
+  }
+  /* Cabeçalho da página dentro do visual colorido: ícone em azulejo azul e título com volume. */
+  .visual-colorido .cabecalho-icone {
+    height: 2.75rem; width: 2.75rem; border-radius: 0.85rem; color: #fff;
+    background: linear-gradient(135deg, #4b95ff, #1c55d0);
+    box-shadow: 0 8px 18px rgb(0 0 0 / 0.35), 0 3px 0 rgb(0 0 0 / 0.3),
+      inset 0 2px 0 rgb(255 255 255 / 0.35), inset 0 -4px 8px rgb(0 0 0 / 0.28);
+  }
+  .visual-colorido .cabecalho-titulo { text-shadow: 0 3px 10px rgb(0 0 0 / 0.4); }
+
   .selo-relevo {
     box-shadow: 0 3px 8px rgb(0 0 0 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.18), inset 0 -2px 4px rgb(0 0 0 / 0.18);
   }
@@ -390,10 +420,10 @@
     box-shadow: 0 4px 10px rgb(2 8 24 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.06);
   }
   .menu-item-relevo[data-active="true"] {
-    background: linear-gradient(135deg, #2f7bff 0%, #1d5fe0 100%);
+    background: linear-gradient(135deg, #2a6fe6 0%, #1c56c8 100%);
     color: #fff;
-    box-shadow: 0 8px 20px rgb(47 123 255 / 0.45), 0 3px 0 #123f9e,
-      inset 0 2px 0 rgb(255 255 255 / 0.35), inset 0 -3px 6px rgb(10 40 120 / 0.45);
+    box-shadow: 0 4px 10px rgb(10 30 80 / 0.45), 0 2px 0 #123f9e,
+      inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 -2px 4px rgb(10 40 120 / 0.35);
   }
   .light .menu-item-relevo:not([data-active="true"]) {
     background: transparent;

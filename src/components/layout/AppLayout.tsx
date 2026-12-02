@@ -65,7 +65,7 @@ export default function AppLayout() {
               `overflow-hidden` proprio e a tira de ranking tambem. Trocar para
               `position: fixed` no painel nao resolveria: o `backdrop-blur` da
               `.glass` faz deste header um containing block. */}
-          <header className="glass sticky top-0 z-30 flex h-16 items-center gap-3 overflow-visible border-b border-border px-4 sm:px-6">
+          <header className="glass barra-relevo sticky top-0 z-30 flex h-16 items-center gap-3 overflow-visible border-b border-border px-4 sm:px-6">
             <BrandMotif className="opacity-25" />
 
             <SidebarTrigger className="relative shrink-0 md:hidden" />
@@ -93,7 +93,7 @@ export default function AppLayout() {
                   <div
                     key={s.broker.id}
                     className={cn(
-                      "interactive ease-premium flex items-center gap-2 rounded-full border py-1 pl-1.5 pr-3",
+                      "interactive ease-premium selo-relevo flex items-center gap-2 rounded-full border py-1 pl-1.5 pr-3",
                       metal ? cn(CHIP_DO_PODIO, metal.borda) : "border-border bg-card/60 hover:border-primary/40",
                     )}
                   >
@@ -136,12 +136,12 @@ export default function AppLayout() {
                 <img
                   src={me.avatar_url}
                   alt=""
-                  className="h-8 w-8 rounded-full border border-primary/30 object-cover"
+                  className="avatar-relevo h-8 w-8 rounded-full border border-primary/30 object-cover"
                 />
               ) : (
                 <div
                   aria-hidden
-                  className="grid h-8 w-8 place-items-center rounded-full border border-primary/30 bg-primary/15 text-xs font-bold text-primary"
+                  className="avatar-relevo grid h-8 w-8 place-items-center rounded-full border border-primary/30 bg-primary/15 text-xs font-bold text-primary"
                 >
                   {(me?.name || user?.email || "U").charAt(0).toUpperCase()}
                 </div>
