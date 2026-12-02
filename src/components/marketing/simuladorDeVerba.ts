@@ -3,7 +3,7 @@ import type { LinhaDoPainel } from "./gestaoDeAnuncios";
 /**
  * Simulador de verba diária (pedido de 03/10/2026): chegar a um alvo por dia
  * com mais leads SEM reiniciar a fase de aprendizado da Meta. Cada campanha
- * muda no máximo 20% por vez — o banco só pede o aviso de aprendizado a partir
+ * muda no máximo 29% por vez — o banco só pede o aviso de aprendizado a partir
  * de 30% (`meta_action_precisa_aprendizado`), então a realocação nunca o abre.
  * Para escalar além disso, repete-se o degrau depois de 48 h.
  *
@@ -11,24 +11,36 @@ import type { LinhaDoPainel } from "./gestaoDeAnuncios";
  *  - mais_leads: sobe primeiro quem tem o menor CPL, corta primeiro o pior, e
  *    ainda tira verba de quem está acima do CPL médio para quem está abaixo.
  *    Campanha sem CPL (gastou sem lead, ou nem gastou) não ganha verba.
- *  - proporcional: todas no mesmo percentual, dentro dos 20%.
+ *  - proporcional: todas no mesmo percentual, dentro do teto do simulador.
+ *  - reduzir_pausando (02/12/2026): para cortar além do teto. Pausa quem gastou
+ *    sem lead ou está acima do limite de CPL, e reparte o alvo pelo menor CPL:
+ *    as mais baratas ficam com até +29%, as caras descem até -29% e, quando o
+ *    alvo não comporta nem o mínimo delas, são pausadas. Pausar não reinicia o
+ *    aprendizado de quem continua; quem volta depois recomeça.
  *
- * Contas em centavos inteiros: o teto de 20% nunca escapa por arredondamento.
+ * Contas em centavos inteiros: o teto de 29% nunca escapa por arredondamento.
  * Leads por dia são estimativa (verba ÷ CPL do período), não promessa.
  */
-export const LIMITE_SEM_APRENDIZADO = 0.2;
+/**
+ * Até 29% por campanha (02/12/2026; antes 20%). O banco só pede o aviso de
+ * aprendizado a partir de 30% (`meta_action_precisa_aprendizado`); 29% fica
+ * abaixo dele mesmo com o arredondamento em centavos. Vale para o simulador e
+ * para os botões de degrau de cada campanha.
+ */
+export const LIMITE_SEM_APRENDIZADO = 0.29;
 
-/** Degrau de ±20%: no máximo o limite, em centavos, para nunca passar dele no arredondamento. */
+/** Degrau de ±29%: no máximo o limite, em centavos, para nunca passar dele no arredondamento. */
 export function verbaDoDegrau(atual: number, sentido: 1 | -1): number {
   const centavos = Math.round(atual * 100) * (1 + sentido * LIMITE_SEM_APRENDIZADO);
   return (sentido === 1 ? Math.floor(centavos) : Math.ceil(centavos)) / 100;
 }
 
-export type Estrategia = "mais_leads" | "proporcional";
+export type Estrategia = "mais_leads" | "proporcional" | "reduzir_pausando";
 
 export const ROTULO_DA_ESTRATEGIA: Record<Estrategia, string> = {
   mais_leads: "Mais leads (verba para o menor CPL)",
   proporcional: "Proporcional (todas no mesmo %)",
+  reduzir_pausando: "Reduzir pausando as caras (mais leads por real)",
 };
 
 export type Ajuste = {
@@ -38,6 +50,8 @@ export type Ajuste = {
   para: number;
   variacao: number;
   cpl: number | null;
+  /** `para` zero: a campanha é pausada, não muda de verba. */
+  pausar: boolean;
 };
 
 export type Simulacao = {
@@ -48,7 +62,7 @@ export type Simulacao = {
   foraDoSimulador: number;
   totalAtual: number;
   totalNovo: number;
-  /** O máximo e o mínimo alcançáveis hoje sem passar dos 20% em nenhuma. */
+  /** O máximo e o mínimo alcançáveis hoje sem passar dos 29% em nenhuma. */
   teto: number;
   piso: number;
   leadsAtuais: number | null;
@@ -60,6 +74,7 @@ export type Simulacao = {
 /** `semDados`: ainda não gastou no período — sem CPL, mas também sem prova de que é ruim. */
 type Item = {
   id: string; name: string; de: number; min: number; max: number; para: number; cpl: number | null; semDados: boolean;
+  ineficiente: boolean;
 };
 
 const podeMexer = (l: LinhaDoPainel) =>
@@ -87,6 +102,7 @@ export function simularVerba(linhas: LinhaDoPainel[], alvoPorDia: number, estrat
       para: de,
       cpl: l.resultados > 0 && l.custoPorResultado !== null ? l.custoPorResultado : null,
       semDados: l.investido <= 0,
+      ineficiente: l.alerta !== "ok",
     };
   });
 
@@ -97,7 +113,21 @@ export function simularVerba(linhas: LinhaDoPainel[], alvoPorDia: number, estrat
   const ordem = itens.filter((i) => !i.semDados).sort((a, b) => (a.cpl ?? Infinity) - (b.cpl ?? Infinity));
   const neutros = itens.filter((i) => i.semDados);
 
-  if (estrategia === "proporcional") {
+  if (estrategia === "reduzir_pausando") {
+    // Ineficientes saem; o resto entra pelo menor CPL, quem não tem dados por último.
+    let resta = alvo;
+    const fila = itens.filter((i) => !i.ineficiente)
+      .sort((a, b) => Number(a.semDados) - Number(b.semDados) || (a.cpl ?? Infinity) - (b.cpl ?? Infinity));
+    for (const i of itens) if (i.ineficiente) i.para = 0;
+    for (const i of fila) {
+      if (resta >= i.min) {
+        i.para = Math.min(i.max, resta);
+        resta -= i.para;
+      } else {
+        i.para = 0;
+      }
+    }
+  } else if (estrategia === "proporcional") {
     const fator = totalAtual > 0 ? alvo / totalAtual : 1;
     for (const i of itens) i.para = Math.min(i.max, Math.max(i.min, Math.round(i.de * fator)));
   } else {
@@ -150,7 +180,10 @@ export function simularVerba(linhas: LinhaDoPainel[], alvoPorDia: number, estrat
   return {
     ajustes: itens
       .filter((i) => i.para !== i.de)
-      .map((i) => ({ id: i.id, name: i.name, de: i.de / 100, para: i.para / 100, variacao: (i.para - i.de) / i.de, cpl: i.cpl }))
+      .map((i) => ({
+        id: i.id, name: i.name, de: i.de / 100, para: i.para / 100, variacao: (i.para - i.de) / i.de, cpl: i.cpl,
+        pausar: i.para === 0,
+      }))
       // Cortes primeiro: executados nessa ordem, a conta nunca gasta acima do alvo no meio do caminho.
       .sort((x, y) => (x.para - x.de) - (y.para - y.de)),
     campanhas: itens.length,
@@ -158,7 +191,7 @@ export function simularVerba(linhas: LinhaDoPainel[], alvoPorDia: number, estrat
     totalAtual: totalAtual / 100,
     totalNovo: itens.reduce((t, i) => t + i.para, 0) / 100,
     teto: teto / 100,
-    piso: itens.reduce((t, i) => t + i.min, 0) / 100,
+    piso: estrategia === "reduzir_pausando" ? 0 : itens.reduce((t, i) => t + i.min, 0) / 100,
     leadsAtuais: antes.leads,
     leadsNovos: depois.leads,
     cplAtual: antes.cpl,

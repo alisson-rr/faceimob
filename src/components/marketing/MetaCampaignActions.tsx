@@ -208,14 +208,14 @@ export function MetaCampaignActions({ campaign, onDone, compacto = false }: {
             aria-label={ativa ? `Pausar ${campaign.name} na Meta` : `Ativar ${campaign.name} na Meta`}
             onClick={(e) => abrir(ativa ? "pausar" : "ativar", e.currentTarget)}
           />
-          {/* ±20%: o degrau que escala sem reiniciar a fase de aprendizado. */}
+          {/* ±29%: o degrau que escala sem reiniciar a fase de aprendizado. */}
           <Button
             size="icon"
             variant="ghost"
             className="h-8 w-8"
             disabled={pendente || travaDegrau !== null}
-            title={travaDegrau ?? "Descer a verba em 20%"}
-            aria-label={`Descer 20% da verba de ${campaign.name}`}
+            title={travaDegrau ?? "Descer a verba em 29%"}
+            aria-label={`Descer 29% da verba de ${campaign.name}`}
             onClick={(e) => atual && abrir("verba", e.currentTarget, verbaDoDegrau(atual, -1))}
           >
             <ArrowDown className="h-4 w-4 text-destructive" aria-hidden />
@@ -225,8 +225,8 @@ export function MetaCampaignActions({ campaign, onDone, compacto = false }: {
             variant="ghost"
             className="h-8 w-8"
             disabled={pendente || travaDegrau !== null}
-            title={travaDegrau ?? "Subir a verba em 20% (sem fase de aprendizado)"}
-            aria-label={`Subir 20% da verba de ${campaign.name}`}
+            title={travaDegrau ?? "Subir a verba em 29% (sem fase de aprendizado)"}
+            aria-label={`Subir 29% da verba de ${campaign.name}`}
             onClick={(e) => atual && abrir("verba", e.currentTarget, verbaDoDegrau(atual, 1))}
           >
             <ArrowUp className="h-4 w-4 text-success" aria-hidden />
@@ -328,11 +328,11 @@ export function MetaCampaignActions({ campaign, onDone, compacto = false }: {
                 <div className="flex flex-wrap items-center gap-2">
                   <Button type="button" size="sm" variant="outline" disabled={pendente}
                     onClick={() => setVerbaTexto(paraCampo(verbaDoDegrau(atual, -1)))}>
-                    −20%
+                    −29%
                   </Button>
                   <Button type="button" size="sm" variant="outline" disabled={pendente}
                     onClick={() => setVerbaTexto(paraCampo(verbaDoDegrau(atual, 1)))}>
-                    +20%
+                    +29%
                   </Button>
                   {variacao !== null && (
                     <span role="status" className={variacao >= 0.3 ? "text-xs text-warning" : "text-xs text-muted-foreground"}>
