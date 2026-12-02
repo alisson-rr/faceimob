@@ -333,6 +333,12 @@
       inset 0 2px 0 rgb(255 255 255 / 0.35), inset 0 -4px 8px rgb(0 0 0 / 0.28);
   }
   .icone-relevo-sm { width: 2.5rem; height: 2.5rem; border-radius: 0.75rem; }
+  /* Cores dos azulejos (as mesmas do funil). */
+  .icone-azul { --cor-a: #4b95ff; --cor-b: #1c55d0; }
+  .icone-roxo { --cor-a: #9a88f5; --cor-b: #5442c2; }
+  .icone-turquesa { --cor-a: #48cce0; --cor-b: #1a88aa; }
+  .icone-verde { --cor-a: #4fd488; --cor-b: #1c9350; }
+  .icone-dourado { --cor-a: #f6cb55; --cor-b: #c2881b; }
   /* Mesmo cartão nas duas versões: o que só aparece com o visual colorido e o que some nele. */
   .so-visual-colorido { display: none !important; }
   .visual-colorido .so-visual-colorido { display: flex !important; }
