@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   AUDIO_NAO_TRANSCRITO, AUDIOS_POR_TELEFONE_DIA, baloesDaResposta, corpoDaMensagem, decidirReentrega, decidirRota, inicioDoDiaEmSaoPaulo, numeroIgnorado,
-  caminhoDoAnexo, extensaoDaMidia, extrairTelefone, leituraDaMidia, lerWebhook, pedeRelatorio, pedeRelatorioMensal, MIDIAS_POR_TELEFONE_DIA, nomeDoAnexo, nomeDoAudio, parseMessages, passouDoTetoDeAudios, passouDoTetoDeMidias, planejar,
+  caminhoDoAnexo, extensaoDaMidia, extrairTelefone, leituraDaMidia, lerWebhook, pedeRelatorio, pedeRelatorioMensal, pedeRelatorioQuinzenal, MIDIAS_POR_TELEFONE_DIA, nomeDoAnexo, nomeDoAudio, parseMessages, passouDoTetoDeAudios, passouDoTetoDeMidias, planejar,
   RESERVA_DO_AUDIO, RESERVA_RETOMADA,
 } from "./parse.ts";
 
@@ -371,6 +371,14 @@ describe("relatório da Meta pelo WhatsApp (0336)", () => {
     expect(pedeRelatorioMensal(" receber relatorio do mes ")).toBe(true);
     expect(pedeRelatorio("Receber relatório do mês")).toBe(false);
     expect(pedeRelatorioMensal("Receber relatório")).toBe(false);
+  });
+
+  it("o botão do modelo quinzenal (0372) pede a quinzena, e não os outros", () => {
+    expect(pedeRelatorioQuinzenal("Relatório da quinzena")).toBe(true);
+    expect(pedeRelatorioQuinzenal(" relatorio da quinzena ")).toBe(true);
+    expect(pedeRelatorio("Relatório da quinzena")).toBe(false);
+    expect(pedeRelatorioMensal("Relatório da quinzena")).toBe(false);
+    expect(pedeRelatorioQuinzenal("Receber relatório do mês")).toBe(false);
   });
 
   it("outra frase não pede o relatório", () => {
