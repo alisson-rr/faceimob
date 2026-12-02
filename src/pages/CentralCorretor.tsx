@@ -66,7 +66,7 @@ function CartaoAnimado({ to, icone, titulo, texto, rodape, tom }: {
   const parado = useReducedMotion();
   return (
     <Link to={to} className={cn(FOCO, "group")}>
-      <Card className={cn(
+      <Card data-cartao className={cn(
         "relative flex h-full flex-col justify-between gap-6 overflow-hidden p-5 transition-colors",
         tom === "primary" ? "border-primary/40 hover:border-primary" : "border-success/40 hover:border-success",
       )}>
@@ -83,7 +83,7 @@ function CartaoAnimado({ to, icone, titulo, texto, rodape, tom }: {
         )}
         <div className="flex items-start justify-between">
           <motion.span
-            className={cn("rounded-xl p-3", tom === "primary" ? "bg-primary/15 text-primary" : "bg-success/15 text-success")}
+            className={cn("icone-relevo", tom === "primary" ? "icone-azul" : "icone-verde")}
             animate={parado ? undefined : { scale: [1, 1.08, 1] }}
             transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
           >
@@ -130,17 +130,18 @@ export default function CentralCorretor() {
   const nAguardando = aguardando.data ?? 0;
 
   return (
-    <div className="space-y-8">
+    // Visual colorido (02/12/2026): cartões com relevo e ícones em azulejo 3D.
+    <div className="visual-colorido space-y-8">
       <header>
-        <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
+        <h1 className="cabecalho-titulo font-display text-3xl font-bold tracking-tight sm:text-4xl">
           Bem-vindo{nome ? `, ${nome}` : ""} <span aria-hidden>👋</span>
         </h1>
         <p className="mt-2 text-muted-foreground">Acesso rápido às ferramentas do dia a dia.</p>
       </header>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="flex gap-4 p-6 lg:col-span-2">
-          <span className="h-fit rounded-xl bg-highlight/15 p-3 text-gold">
+        <Card data-cartao className="flex gap-4 p-6 lg:col-span-2">
+          <span className="icone-relevo icone-dourado h-fit">
             <Sparkles className="h-6 w-6" aria-hidden />
           </span>
           <div>
@@ -152,7 +153,7 @@ export default function CentralCorretor() {
             </p>
             <Link
               to="/pipeline"
-              className="mt-4 inline-flex items-center gap-2 rounded-full bg-success/15 px-4 py-1.5 text-xs font-bold uppercase tracking-wide text-success hover:bg-success/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="selo-relevo mt-4 inline-flex items-center gap-2 rounded-full bg-success/15 px-4 py-1.5 text-xs font-bold uppercase tracking-wide text-success hover:bg-success/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <TrendingUp className="h-4 w-4" aria-hidden /> Mexa o funil hoje
             </Link>
@@ -160,10 +161,10 @@ export default function CentralCorretor() {
         </Card>
 
         <Link to="/central/universidade" className={FOCO}>
-          <Card className="flex h-full flex-col justify-between gap-4 border-highlight/40 p-6">
+          <Card data-cartao className="flex h-full flex-col justify-between gap-4 border-highlight/40 p-6">
             <div className="flex items-center justify-between gap-3">
               <span className="flex items-center gap-3">
-                <span className="rounded-xl bg-highlight/15 p-2.5 text-gold">
+                <span className="icone-relevo icone-relevo-sm icone-dourado">
                   <GraduationCap className="h-5 w-5" aria-hidden />
                 </span>
                 <span className="font-display text-lg font-semibold">Sua Formação</span>
@@ -173,7 +174,7 @@ export default function CentralCorretor() {
             <div
               role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}
               aria-label="Aulas concluídas na Universidade"
-              className="h-2 overflow-hidden rounded-full bg-muted"
+              className="relevo-afundado h-2.5 overflow-hidden rounded-full"
             >
               <div className="h-full rounded-full bg-gold transition-[width]" style={{ width: `${pct}%` }} />
             </div>
@@ -216,9 +217,9 @@ export default function CentralCorretor() {
           ? <LoadingState variant="block" rows={1} label="Carregando os atalhos…" />
           : (links.data ?? []).map((l) => {
             const conteudo = (
-              <Card className={cn(CARTAO, !l.url && "opacity-70")}>
+              <Card data-cartao className={cn(CARTAO, !l.url && "opacity-70")}>
                 <div className="flex items-start justify-between">
-                  <span className="rounded-xl bg-primary/15 p-2.5 text-primary">
+                  <span className="icone-relevo icone-relevo-sm icone-turquesa">
                     <Link2 className="h-5 w-5" aria-hidden />
                   </span>
                   {l.url && <ExternalLink className="h-4 w-4 text-muted-foreground group-hover:text-primary" aria-hidden />}
@@ -238,8 +239,8 @@ export default function CentralCorretor() {
           })}
 
         <Link to="/central/universidade" className={FOCO}>
-          <Card className={cn(CARTAO, "border-highlight/40")}>
-            <span className="w-fit rounded-xl bg-highlight/15 p-2.5 text-gold">
+          <Card data-cartao className={cn(CARTAO, "border-highlight/40")}>
+            <span className="icone-relevo icone-relevo-sm icone-dourado">
               <GraduationCap className="h-5 w-5" aria-hidden />
             </span>
             <div>
@@ -250,8 +251,8 @@ export default function CentralCorretor() {
         </Link>
 
         <Link to="/central/drive" className={FOCO}>
-          <Card className={CARTAO}>
-            <span className="w-fit rounded-xl bg-primary/15 p-2.5 text-primary">
+          <Card data-cartao className={CARTAO}>
+            <span className="icone-relevo icone-relevo-sm icone-roxo">
               <FolderKanban className="h-5 w-5" aria-hidden />
             </span>
             <div>
@@ -262,8 +263,8 @@ export default function CentralCorretor() {
         </Link>
 
         <Link to="/central/mapa" className={FOCO}>
-          <Card className={CARTAO}>
-            <span className="w-fit rounded-xl bg-primary/15 p-2.5 text-primary">
+          <Card data-cartao className={CARTAO}>
+            <span className="icone-relevo icone-relevo-sm icone-verde">
               <MapIcon className="h-5 w-5" aria-hidden />
             </span>
             <div>
@@ -274,8 +275,8 @@ export default function CentralCorretor() {
         </Link>
 
         <Link to="/central/suporte" className={FOCO}>
-          <Card className={CARTAO}>
-            <span className="w-fit rounded-xl bg-primary/15 p-2.5 text-primary">
+          <Card data-cartao className={CARTAO}>
+            <span className="icone-relevo icone-relevo-sm icone-azul">
               <FileText className="h-5 w-5" aria-hidden />
             </span>
             <div>
@@ -288,9 +289,9 @@ export default function CentralCorretor() {
         </Link>
 
         <button type="button" onClick={() => setGruposAbertos(true)} className={cn(FOCO, "text-left")}>
-          <Card className={cn(CARTAO, "border-success/40")}>
-            <span className="w-fit rounded-xl bg-success/15 p-2.5 text-success">
-              <WhatsAppIcon className="h-5 w-5" />
+          <Card data-cartao className={cn(CARTAO, "border-success/40")}>
+            <span className="icone-relevo icone-relevo-sm icone-verde">
+              <WhatsAppIcon className="h-5 w-5 fill-white" />
             </span>
             <div>
               <p className="font-display text-base font-semibold">Grupos de WhatsApp</p>
