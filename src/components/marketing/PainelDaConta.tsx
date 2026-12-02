@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp, Banknote, PiggyBank, Target, Users, Wallet } from "lucide-react";
 import { CartesianGrid, LabelList, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { KpiCard, KpiGrid, type KpiDelta } from "@/components/shared";
 import type { MetaDiaRow } from "@/integrations/supabase/analytics";
@@ -74,24 +74,24 @@ export function PainelDaConta({
   return (
     <div className="space-y-3">
       <KpiGrid cols={5}>
-        <KpiCard label="Verba/dia das ativas" acento="primary" value={reais(verbaDiaria)} hint="soma de hoje" />
-        <KpiCard label="Investido" acento="brand-blue-light" value={reais(atual.investido)} delta={seta(v(atual.investido, antes.investido), "neutro")} />
+        <KpiCard label="Verba/dia das ativas" acento="primary" icon={Wallet} iconeRelevo={{ a: "#4B95FF", b: "#1C55D0" }} value={reais(verbaDiaria)} hint="soma de hoje" />
+        <KpiCard label="Investido" acento="brand-blue-light" icon={Banknote} iconeRelevo={{ a: "#9A88F5", b: "#5442C2" }} value={reais(atual.investido)} delta={seta(v(atual.investido, antes.investido), "neutro")} />
         <KpiCard
-          label="Leads" acento="brand-mint" value={num(atual.resultados)} delta={seta(v(atual.resultados, antes.resultados), "sobe_bom")}
+          label="Leads" acento="brand-mint" icon={Users} iconeRelevo={{ a: "#4FD488", b: "#1C9350" }} value={num(atual.resultados)} delta={seta(v(atual.resultados, antes.resultados), "sobe_bom")}
           hint={`${num(cadastros)} cadastros · ${num(conversas)} conversas`}
         />
         <KpiCard
-          label="Custo por resultado" variant="highlight" value={reais(atual.custoPorResultado)}
+          label="Custo por resultado" variant="highlight" icon={Target} iconeRelevo={{ a: "#F6CB55", b: "#C2881B" }} value={reais(atual.custoPorResultado)}
           delta={seta(v(atual.custoPorResultado, antes.custoPorResultado), "sobe_ruim")}
           hint={<span className={cn(cplAcima && "text-warning")}>limite {reais(cplLimite)}</span>}
         />
         <KpiCard
-          label="Saldo da conta Meta Ads" acento="primary" value={reais(saldo)}
+          label="Saldo da conta Meta Ads" acento="primary" icon={PiggyBank} iconeRelevo={{ a: "#48CCE0", b: "#1A88AA" }} value={reais(saldo)}
           hint={saldo === null ? "conta sem saldo pré-pago" : diasDeSaldo !== null ? `~${num(diasDeSaldo)} dia(s) com a verba de hoje` : undefined}
         />
       </KpiGrid>
 
-      <div className="grid grid-cols-2 divide-border rounded-2xl border border-border bg-card sm:grid-cols-5 sm:divide-x">
+      <div data-cartao className="grid grid-cols-2 divide-border rounded-2xl border border-border bg-card sm:grid-cols-5 sm:divide-x">
         <Metrica rotulo="CTR" valor={pct(atual.ctr)} delta={seta(v(atual.ctr, antes.ctr), "sobe_bom")} />
         <Metrica rotulo="CPM" valor={reais(atual.cpm)} delta={seta(v(atual.cpm, antes.cpm), "sobe_ruim")} />
         <Metrica rotulo="CPC" valor={reais(atual.cpc)} delta={seta(v(atual.cpc, antes.cpc), "sobe_ruim")} />
@@ -127,7 +127,7 @@ function GraficoDeCusto({ dias, linha, periodoRotulo, ultimoDiaCorrendo }: {
   const ultimo = serie.at(-1)?.dia;
 
   return (
-    <section aria-labelledby={`custo-por-dia-${linha}`} className="rounded-2xl border border-border bg-card p-4">
+    <section data-cartao aria-labelledby={`custo-por-dia-${linha}`} className="rounded-2xl border border-border bg-card p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 id={`custo-por-dia-${linha}`} className="flex items-center gap-2 font-bold">

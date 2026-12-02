@@ -1,6 +1,6 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, ChevronRight, Filter } from "lucide-react";
+import { ArrowDown, ArrowUp, CheckCircle2, ChevronRight, FileText, Filter, Home, Users, type LucideIcon } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { LoadingState } from "@/components/shared";
 import { num } from "@/lib/format";
@@ -15,6 +15,72 @@ const IMOB = "imob";
 const COR: Record<Etapa["chave"], string> = {
   leads: "chart-1", documentos: "chart-5", envios: "chart-2", aprovados: "warning", vendas: "success",
 };
+
+/**
+ * Visual colorido (02/12/2026, prévia aprovada): cada etapa com a sua cor, do
+ * azul dos leads ao dourado das vendas. `a` é o tom claro, `b` o escuro.
+ */
+const CORES_DA_ETAPA: Record<Etapa["chave"], { topo: string; a: string; b: string }> = {
+  leads: { topo: "#7DB4FF", a: "#4B95FF", b: "#1C55D0" },
+  documentos: { topo: "#B9ABFA", a: "#9A88F5", b: "#5442C2" },
+  envios: { topo: "#86E0EE", a: "#48CCE0", b: "#1A88AA" },
+  aprovados: { topo: "#8BE6B0", a: "#4FD488", b: "#1C9350" },
+  vendas: { topo: "#FADD8C", a: "#F6CB55", b: "#C2881B" },
+};
+
+/** Ícone e cor do azulejo de cada cartão de conversão. */
+const ICONE_DA_CONVERSAO: Record<Etapa["chave"], { icone: LucideIcon; a: string; b: string }> = {
+  leads: { icone: Users, a: "#4B95FF", b: "#1C55D0" },
+  documentos: { icone: FileText, a: "#3C6FE8", b: "#2A4FC0" },
+  envios: { icone: Users, a: "#4A72D8", b: "#3550A8" },
+  aprovados: { icone: CheckCircle2, a: "#2FA36B", b: "#1E7A4F" },
+  vendas: { icone: Home, a: "#8A4E66", b: "#5E3550" },
+};
+
+/** Seta de cantos arredondados: traço grosso com junta redonda sobre o polígono. */
+const SETA = {
+  primeira: "8,8 174,8 192,50 174,92 8,92",
+  meio: "8,8 174,8 192,50 174,92 8,92 26,50",
+  ultima: "8,8 192,8 192,92 8,92 26,50",
+};
+
+/** O número diminui conforme os dígitos: as cinco setas têm o mesmo tamanho. */
+const tamanhoDoNumero = (n: number) => {
+  const d = String(n).length;
+  return d <= 2 ? "2.75rem" : d === 3 ? "2.4rem" : d === 4 ? "2rem" : "1.7rem";
+};
+
+function FaixaDoFunil({ etapas }: { etapas: Etapa[] }) {
+  return (
+    <div data-cartao className="overflow-x-auto rounded-2xl border border-border bg-card p-4">
+      <ol aria-label="Etapas do funil, do topo à venda" className="flex min-w-[640px] items-center gap-0.5">
+        {etapas.map((e, i) => {
+          const cor = CORES_DA_ETAPA[e.chave];
+          const pontos = i === 0 ? SETA.primeira : i === etapas.length - 1 ? SETA.ultima : SETA.meio;
+          const id = `seta-${e.chave}`;
+          return (
+            <li key={e.chave} className="h-36 min-w-0 flex-1" style={{ filter: "drop-shadow(0 10px 14px rgb(2 8 24 / 0.5)) drop-shadow(0 3px 0 rgb(4 10 28 / 0.5))" }}>
+              <div className="relative h-full">
+                <svg viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden className="absolute inset-0 h-full w-full overflow-visible">
+                  <defs>
+                    <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stopColor={cor.topo} /><stop offset="0.38" stopColor={cor.a} /><stop offset="1" stopColor={cor.b} />
+                    </linearGradient>
+                  </defs>
+                  <polygon points={pontos} fill={`url(#${id})`} stroke={`url(#${id})`} strokeWidth={18} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                </svg>
+                <div className="relative flex h-full flex-col items-center justify-center gap-1 px-7 text-center text-white [text-shadow:0_2px_6px_rgb(0_0_0/0.4)]">
+                  <span className="text-sm font-semibold leading-tight">{e.nome}</span>
+                  <span className="font-display font-extrabold leading-none tabular-nums" style={{ fontSize: tamanhoDoNumero(e.total) }}>{num(e.total)}</span>
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
 
 /**
  * Funil de vendas fixo no Dashboard (pedido de 21/11/2026, simulação aprovada):
@@ -75,8 +141,8 @@ function Selo({ etapa }: { etapa: Etapa }) {
   const acima = etapa.taxa >= etapa.meta;
   const Icone = acima ? ArrowUp : ArrowDown;
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold",
-      acima ? "border-success/40 bg-success/10 text-success" : "border-destructive/40 bg-destructive/10 text-destructive")}>
+    <span className={cn("selo-relevo inline-flex items-center gap-1 rounded-full border px-3 py-1 text-sm font-semibold",
+      acima ? "border-success/60 bg-success/20 text-success" : "border-destructive/60 bg-destructive/20 text-destructive")}>
       <Icone className="h-3 w-3" aria-hidden />{acima ? "acima" : "abaixo"} · meta {pct(etapa.meta).replace(",0", "")}
     </span>
   );
@@ -141,22 +207,32 @@ function Conteudo({ dados }: { dados: FunilPorEtapas }) {
   return (
     <>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {conversoes.map((c) => (
-          <div key={c.titulo} className="rounded-2xl border border-t-4 bg-card p-4" style={{ borderTopColor: tone(COR[c.etapa.chave]) }}>
-            <p className="text-eyebrow">{c.titulo}</p>
-            <p className="mt-1 font-display text-3xl font-bold tabular-nums">{c.valor}</p>
-            <div className="mt-2">
-              {c.etapa.chave === "documentos" ? (
-                <span className="flex flex-wrap gap-1.5">
-                  <span className="rounded-full border px-2.5 py-0.5 text-xs font-semibold" style={{ color: verde, borderColor: verde, background: tone("success", 0.1) }}>Produção ({num(producao)})</span>
-                  <span className="rounded-full border px-2.5 py-0.5 text-xs font-semibold" style={{ color: amarelo, borderColor: amarelo, background: tone("warning", 0.1) }}>Legado ({num(legado)})</span>
-                </span>
-              ) : <Selo etapa={c.etapa} />}
+        {conversoes.map((c) => {
+          const ic = ICONE_DA_CONVERSAO[c.etapa.chave];
+          return (
+            <div key={c.titulo} data-cartao className="flex gap-4 rounded-2xl border border-border bg-card p-4">
+              <span className="icone-relevo" style={{ ["--cor-a" as string]: ic.a, ["--cor-b" as string]: ic.b } as CSSProperties}>
+                <ic.icone className="h-6 w-6" aria-hidden />
+              </span>
+              <div className="min-w-0">
+                <p className="text-eyebrow">{c.titulo}</p>
+                <p className="mt-1 font-display text-4xl font-bold tabular-nums [text-shadow:0_3px_8px_rgb(0_0_0/0.35)]">{c.valor}</p>
+                <div className="mt-2">
+                  {c.etapa.chave === "documentos" ? (
+                    <span className="flex flex-wrap gap-1.5">
+                      <span className="selo-relevo rounded-full border px-3 py-1 text-sm font-semibold" style={{ color: verde, borderColor: verde, background: tone("success", 0.2) }}>Produção ({num(producao)})</span>
+                      <span className="selo-relevo rounded-full border px-3 py-1 text-sm font-semibold" style={{ color: amarelo, borderColor: amarelo, background: tone("warning", 0.2) }}>Legado ({num(legado)})</span>
+                    </span>
+                  ) : <Selo etapa={c.etapa} />}
+                </div>
+                <p className="mt-2 text-xs text-muted-foreground">{c.nota}</p>
+              </div>
             </div>
-            <p className="mt-2 text-xs text-muted-foreground">{c.nota}</p>
-          </div>
-        ))}
+          );
+        })}
       </div>
+
+      <FaixaDoFunil etapas={etapas} />
 
       <div className="hidden gap-3 text-eyebrow lg:grid lg:grid-cols-[1fr_1fr_minmax(0,1.3fr)]">
         <span className="text-right">Meta</span><span>Realizado</span><span>O que entra</span>

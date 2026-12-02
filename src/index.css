@@ -299,6 +299,57 @@
     width: calc((100% - (var(--kpi-cols, 1) - 1) * var(--kpi-gap)) / var(--kpi-cols, 1));
     min-width: 0;
   }
+
+  /*
+   * Visual colorido com relevo (02/12/2026, prévia aprovada): por enquanto só
+   * no Dashboard e na Gestão de anúncios, ligado por `.visual-colorido` na raiz
+   * da tela. Para voltar ao visual anterior basta tirar a classe da tela.
+   */
+  .visual-colorido [data-cartao],
+  .cartao-relevo {
+    /* `!important` só aqui: o KpiCard pinta um degradê próprio em `style`. */
+    background-color: hsl(222 58% 18%);
+    background-image: linear-gradient(160deg, hsl(218 52% 30% / 0.72) 0%, hsl(222 58% 18% / 0.9) 100%) !important;
+    border-color: hsl(215 60% 70% / 0.2);
+    box-shadow:
+      0 16px 34px rgb(2 8 24 / 0.55),
+      0 4px 0 rgb(6 14 34 / 0.5),
+      inset 0 2px 0 rgb(255 255 255 / 0.1),
+      inset 0 -10px 24px rgb(4 10 28 / 0.4);
+  }
+  .light .visual-colorido [data-cartao],
+  .light .cartao-relevo {
+    background-color: #fff;
+    background-image: linear-gradient(160deg, #ffffff 0%, hsl(214 60% 96%) 100%) !important;
+    border-color: hsl(214 40% 85%);
+    box-shadow: 0 12px 26px rgb(20 50 110 / 0.14), 0 3px 0 rgb(20 50 110 / 0.08), inset 0 2px 0 rgb(255 255 255 / 0.9);
+  }
+  /* Ícone em azulejo 3D: a cor vem de --cor-a (claro) e --cor-b (escuro). */
+  .icone-relevo {
+    display: flex; align-items: center; justify-content: center; flex: none;
+    width: 3rem; height: 3rem; border-radius: 0.9rem; color: #fff;
+    background: linear-gradient(135deg, var(--cor-a), var(--cor-b));
+    box-shadow: 0 8px 18px rgb(0 0 0 / 0.35), 0 3px 0 rgb(0 0 0 / 0.3),
+      inset 0 2px 0 rgb(255 255 255 / 0.35), inset 0 -4px 8px rgb(0 0 0 / 0.28);
+  }
+  .selo-relevo {
+    box-shadow: 0 3px 8px rgb(0 0 0 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.18), inset 0 -2px 4px rgb(0 0 0 / 0.18);
+  }
+  /* Itens do menu com relevo; o ativo vira botão azul em 3D. */
+  .menu-item-relevo {
+    background: linear-gradient(160deg, hsl(218 45% 30% / 0.35), hsl(222 50% 14% / 0.35));
+    box-shadow: 0 4px 10px rgb(2 8 24 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  }
+  .menu-item-relevo[data-active="true"] {
+    background: linear-gradient(135deg, #2f7bff 0%, #1d5fe0 100%);
+    color: #fff;
+    box-shadow: 0 8px 20px rgb(47 123 255 / 0.45), 0 3px 0 #123f9e,
+      inset 0 2px 0 rgb(255 255 255 / 0.35), inset 0 -3px 6px rgb(10 40 120 / 0.45);
+  }
+  .light .menu-item-relevo:not([data-active="true"]) {
+    background: transparent;
+    box-shadow: none;
+  }
 }
 
 @layer utilities {

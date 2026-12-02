@@ -1,5 +1,5 @@
 import { ArrowDownRight, ArrowRight, ArrowUpRight, type LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { labelToken, tone as colorTone } from "@/lib/tone";
 
@@ -38,6 +38,8 @@ export interface KpiCardProps {
    * marca Faceimob (02/12/2026): o sorteio pelo nome dava violeta e rosa.
    */
   acento?: string;
+  /** Ícone em azulejo 3D à esquerda (visual colorido, 02/12/2026): tom claro e escuro. */
+  iconeRelevo?: { a: string; b: string };
   className?: string;
 }
 
@@ -82,7 +84,7 @@ const deltaIcon = { up: ArrowUpRight, down: ArrowDownRight, flat: ArrowRight };
  * dois respiros de 12 px, sete cartoes somavam 896 px de rolagem antes do
  * primeiro grafico. Do `sm` para cima nada muda.
  */
-export function KpiCard({ label, value, delta, icon: Icon, variant = "default", hint, cor, acento, className }: KpiCardProps) {
+export function KpiCard({ label, value, delta, icon: Icon, variant = "default", hint, cor, acento, iconeRelevo, className }: KpiCardProps) {
   if (cor) return <KpiCardColorido {...{ label, value, delta, icon: Icon, hint, cor, className }} />;
   const isHighlight = variant === "highlight";
   const regua = isHighlight ? "gold" : acento ?? labelToken(label);
@@ -91,6 +93,7 @@ export function KpiCard({ label, value, delta, icon: Icon, variant = "default", 
 
   return (
     <div
+      data-cartao
       style={{ borderTopColor: colorTone(regua), backgroundImage: `linear-gradient(135deg, ${colorTone(regua, 0.12)}, transparent 80%)` }}
       className={cn(
         "group relative overflow-hidden rounded-2xl border border-t-4 bg-card p-4 shadow-sm transition-colors duration-200 sm:p-5",
@@ -98,9 +101,16 @@ export function KpiCard({ label, value, delta, icon: Icon, variant = "default", 
         className,
       )}
     >
+      <div className={cn(Icon && iconeRelevo && "flex gap-4")}>
+      {Icon && iconeRelevo && (
+        <span className="icone-relevo" style={{ ["--cor-a" as string]: iconeRelevo.a, ["--cor-b" as string]: iconeRelevo.b } as CSSProperties}>
+          <Icon className="h-6 w-6" aria-hidden />
+        </span>
+      )}
+      <div className="min-w-0 flex-1">
       <div className="flex items-start justify-between gap-3">
         <p className="text-eyebrow">{label}</p>
-        {Icon && <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />}
+        {Icon && !iconeRelevo && <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />}
       </div>
 
       {/* Destaque = borda âmbar + NÚMERO em ouro (12/09/2026). O ícone voltou a
@@ -126,6 +136,8 @@ export function KpiCard({ label, value, delta, icon: Icon, variant = "default", 
           {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
         </div>
       )}
+      </div>
+      </div>
     </div>
   );
 }
