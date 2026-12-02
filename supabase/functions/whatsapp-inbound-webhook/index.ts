@@ -18,6 +18,7 @@ import {
   PEDIDO_DE_TELEFONE,
   pedeRelatorio,
   pedeRelatorioMensal,
+  pedeRelatorioQuinzenal,
   extensaoDaMidia,
   type InboundMessage,
   inicioDoDiaEmSaoPaulo,
@@ -782,7 +783,8 @@ Deno.serve(async (req) => {
       }
       if (ehDestinatario !== true) return false;
       const mensal = msg.tipo === "texto" && pedeRelatorioMensal(msg.text);
-      if (!(msg.tipo === "texto" && (pedeRelatorio(msg.text) || mensal))) {
+      const quinzenal = msg.tipo === "texto" && pedeRelatorioQuinzenal(msg.text);
+      if (!(msg.tipo === "texto" && (pedeRelatorio(msg.text) || mensal || quinzenal))) {
         if (await conversaDoContato(contato, false)) return false;
         await registrar(msg, contato, "ignorado", { detail: "sócio/administrador sem conversa aberta" });
         return true;
@@ -790,7 +792,9 @@ Deno.serve(async (req) => {
       let status: "relatorio_enviado" | "relatorio_falhou" = "relatorio_falhou";
       let erro: string | null = null;
       const { data: texto, error: txtErr } = await supabase.rpc(
-        mensal ? "meta_relatorio_mensal_whatsapp_texto" : "meta_relatorio_whatsapp_texto",
+        mensal ? "meta_relatorio_mensal_whatsapp_texto"
+          : quinzenal ? "meta_relatorio_quinzenal_whatsapp_texto"
+          : "meta_relatorio_whatsapp_texto",
       );
       if (txtErr || typeof texto !== "string") {
         erro = `relatório não montado: ${txtErr?.message ?? "vazio"}`;

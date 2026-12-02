@@ -207,6 +207,11 @@ export function pedeRelatorioMensal(textoLivre: string): boolean {
   return /^\s*receber\s+relat[oó]rio\s+do\s+m[eê]s\s*$/i.test(textoLivre);
 }
 
+/** Clique no botão "Relatório da quinzena" do modelo quinzenal (0372). */
+export function pedeRelatorioQuinzenal(textoLivre: string): boolean {
+  return /^\s*(receber\s+)?relat[oó]rio\s+da\s+quinzena\s*$/i.test(textoLivre);
+}
+
 /** Pergunta do robô ao lead que chegou só com o nome de usuário (0335). */
 export const PEDIDO_DE_TELEFONE =
   "Olá! Recebemos sua mensagem 😊 Para um corretor te ligar, me passa seu telefone com DDD, por favor?";

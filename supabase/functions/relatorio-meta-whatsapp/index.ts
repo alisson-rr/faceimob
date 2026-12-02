@@ -14,6 +14,8 @@ const MODELO = "relatrio";
  * botão "Receber relatório do mês", e o clique recebe o mês fechado.
  */
 const MODELO_MENSAL = "relatorio_mensal";
+/** Quinzenal (0372): no dia 16, `{"tipo":"quinzenal"}`; botão "Relatório da quinzena". */
+const MODELO_QUINZENAL = "relatorio_quinzenal";
 const IDIOMA = "pt_BR";
 // ponytail: imagem fixa servida pelo próprio CRM; evoluir para o cofre quando trocar de domínio.
 const IMAGEM = "https://app.faceimob.com.br/relatorio-meta-ads.jpg";
@@ -27,7 +29,9 @@ Deno.serve(async (req) => {
   if (negado) return negado;
 
   const corpo = await req.json().catch(() => ({})) as { tipo?: unknown };
-  const modelo = corpo?.tipo === "mensal" ? MODELO_MENSAL : MODELO;
+  const modelo = corpo?.tipo === "mensal" ? MODELO_MENSAL
+    : corpo?.tipo === "quinzenal" ? MODELO_QUINZENAL
+    : MODELO;
 
   const db = serviceClient();
   const { data, error } = await db.rpc("relatorio_meta_destinatarios");
