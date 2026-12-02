@@ -33,6 +33,11 @@ vi.mock("@/components/RoleSwitcher", () => ({ RoleSwitcher: () => null }));
 vi.mock("@/components/NotificationBell", () => ({ default: () => null }));
 vi.mock("@/components/leads/RetornoPendenteDialog", () => ({ RetornoPendenteDialog: () => null }));
 vi.mock("@/components/shared/Logo", () => ({ Logo: () => null }));
+vi.mock("@/components/layout/ordemDoMenu", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/layout/ordemDoMenu")>()),
+  useOrdemDoMenu: () => ({ data: [] }),
+  useSalvarOrdemDoMenu: () => ({ mutate: () => undefined }),
+}));
 
 // jsdom não tem matchMedia; 1024 px de largura = desktop no `useIsMobile`.
 vi.stubGlobal("matchMedia", () => ({

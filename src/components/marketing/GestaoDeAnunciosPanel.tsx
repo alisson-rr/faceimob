@@ -144,7 +144,7 @@ export function GestaoDeAnuncios({ podeConectar }: { podeConectar: boolean }) {
   const { cplLimite, limitePadrao, saldo, sincronizadoEm, dias, diasAnteriores } = consulta.data;
 
   return (
-    <section aria-labelledby="gestao-anuncios-titulo" className="space-y-4">
+    <section aria-labelledby="gestao-anuncios-titulo" className="visual-colorido space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="gestao-anuncios-titulo" className="text-xl font-bold">Gestão de anúncios</h2>
