@@ -636,6 +636,8 @@ export function submitBlockReason(input: {
   documents: DealDocumentRecord[];
   hasDeveloper: boolean;
   managerCount: number;
+  /** Administrador e sócio enviam direto à CCA, sem gerente vinculado (0374). */
+  semGerente?: boolean;
   /** Mês-base congelado (`YYYY-MM`), quando houver. */
   closedMonth?: string | null;
   /** Mês-base cujo fechamento não pôde ser confirmado (`YYYY-MM`): a consulta de
@@ -658,7 +660,7 @@ export function submitBlockReason(input: {
   if (!input.hasDeveloper) {
     return "Escolha a construtora no Cadastro e confirme as alterações antes de enviar.";
   }
-  if (input.managerCount === 0) {
+  if (input.managerCount === 0 && !input.semGerente) {
     return "Vincule ao menos um gerente ao negócio no Cadastro: é quem confere o dossiê.";
   }
   const faltam = missingRequiredTypes(input.types, input.documents);

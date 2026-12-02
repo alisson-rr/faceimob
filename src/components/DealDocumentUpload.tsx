@@ -619,8 +619,10 @@ export default function DealDocumentUpload({
       await onReviewChanged?.();
       toast({
         variant: "success",
-        title: "Documentos enviados ao gerente",
-        description: `${REVIEW_ESTEIRA_LABEL[esteiraEnvio]}: os gerentes vinculados receberam a mensagem.`,
+        title: isAdmin ? "Enviado direto à CCA" : "Documentos enviados ao gerente",
+        description: isAdmin
+          ? `${REVIEW_ESTEIRA_LABEL[esteiraEnvio]}: o negócio seguiu para a CCA sem a conferência do gerente.`
+          : `${REVIEW_ESTEIRA_LABEL[esteiraEnvio]}: os gerentes vinculados receberam a mensagem.`,
       });
       onMovimento?.();
     } catch (e) {
@@ -752,6 +754,8 @@ export default function DealDocumentUpload({
   // botão só habilita quando não há o que dizer.
   const submitHint = submitBlockReason({
     types, documents: comArquivo, hasDeveloper, managerCount, closedMonth, unconfirmedMonth,
+    // 0374: administrador e sócio enviam direto à CCA, sem gerente e sem conferência.
+    semGerente: isAdmin,
   });
   const canSend = submitHint === null;
   // São TRÊS gravações em `deals` nesta aba — enviar, devolver e aprovar — e o
@@ -829,7 +833,9 @@ export default function DealDocumentUpload({
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-muted-foreground">
-          {submitHint ?? (envioMensagem.trim() ? "Pronto para o gerente conferir." : "Escreva o comentário: ele fica no negócio e avisa o gerente.")}
+          {submitHint ?? (isAdmin
+            ? (envioMensagem.trim() ? "Pronto para ir direto à CCA, sem conferência do gerente." : "Escreva o comentário: ele fica no negócio.")
+            : (envioMensagem.trim() ? "Pronto para o gerente conferir." : "Escreva o comentário: ele fica no negócio e avisa o gerente."))}
         </p>
         <Button
           size="sm"
@@ -839,7 +845,7 @@ export default function DealDocumentUpload({
           onClick={() => void submitForReview(alvo)}
         >
           {reviewBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
-          Enviar ao gerente
+          {isAdmin ? "Enviar direto à CCA" : "Enviar ao gerente"}
         </Button>
       </div>
     </div>
