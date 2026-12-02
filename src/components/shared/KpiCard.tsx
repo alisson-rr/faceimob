@@ -110,7 +110,12 @@ export function KpiCard({ label, value, delta, icon: Icon, variant = "default", 
       <div className="min-w-0 flex-1">
       <div className="flex items-start justify-between gap-3">
         <p className="text-eyebrow">{label}</p>
-        {Icon && !iconeRelevo && <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />}
+        {Icon && !iconeRelevo && <Icon className="fora-visual-colorido h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />}
+        {Icon && !iconeRelevo && (
+          <span className="so-visual-colorido icone-relevo icone-relevo-sm" style={{ ["--cor-a" as string]: colorTone(regua) } as CSSProperties}>
+            <Icon className="h-5 w-5" aria-hidden />
+          </span>
+        )}
       </div>
 
       {/* Destaque = borda âmbar + NÚMERO em ouro (12/09/2026). O ícone voltou a
@@ -151,6 +156,7 @@ function KpiCardColorido({ label, value, delta, icon: Icon, hint, cor, className
 
   return (
     <div
+      data-cartao="cor"
       style={token ? {
         borderColor: colorTone(token, 0.75),
         backgroundImage: `linear-gradient(160deg, ${colorTone(token, 0.2)}, ${colorTone(token, 0.05)} 85%)`,
@@ -171,7 +177,12 @@ function KpiCardColorido({ label, value, delta, icon: Icon, hint, cor, className
         >
           {label}
         </p>
-        {Icon && <Icon className={cn("h-4 w-4 shrink-0", preto ? "text-white/70" : "text-muted-foreground")} aria-hidden />}
+        {Icon && <Icon className={cn("fora-visual-colorido h-4 w-4 shrink-0", preto ? "text-white/70" : "text-muted-foreground")} aria-hidden />}
+        {Icon && (
+          <span className="so-visual-colorido icone-relevo icone-relevo-sm" style={{ ["--cor-a" as string]: token ? colorTone(token) : "#64748b" } as CSSProperties}>
+            <Icon className="h-5 w-5" aria-hidden />
+          </span>
+        )}
       </div>
       <p className="mt-2 font-display text-3xl font-bold leading-none tracking-tight tabular-nums sm:mt-3">{value}</p>
       {(delta || hint) && (
