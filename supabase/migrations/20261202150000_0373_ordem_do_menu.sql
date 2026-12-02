@@ -44,6 +44,8 @@ begin
 end;
 $$;
 
+revoke all on function public.menu_ordem_carimbo() from public, anon, authenticated;
+
 drop trigger if exists menu_ordem_carimbo on public.menu_ordem;
 create trigger menu_ordem_carimbo before insert or update on public.menu_ordem
   for each row execute function public.menu_ordem_carimbo();
