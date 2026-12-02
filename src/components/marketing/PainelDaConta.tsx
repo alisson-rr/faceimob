@@ -74,10 +74,10 @@ export function PainelDaConta({
   return (
     <div className="space-y-3">
       <KpiGrid cols={5}>
-        <KpiCard label="Verba/dia das ativas" value={reais(verbaDiaria)} hint="soma de hoje" />
-        <KpiCard label="Investido" value={reais(atual.investido)} delta={seta(v(atual.investido, antes.investido), "neutro")} />
+        <KpiCard label="Verba/dia das ativas" acento="primary" value={reais(verbaDiaria)} hint="soma de hoje" />
+        <KpiCard label="Investido" acento="brand-blue-light" value={reais(atual.investido)} delta={seta(v(atual.investido, antes.investido), "neutro")} />
         <KpiCard
-          label="Leads" value={num(atual.resultados)} delta={seta(v(atual.resultados, antes.resultados), "sobe_bom")}
+          label="Leads" acento="brand-mint" value={num(atual.resultados)} delta={seta(v(atual.resultados, antes.resultados), "sobe_bom")}
           hint={`${num(cadastros)} cadastros · ${num(conversas)} conversas`}
         />
         <KpiCard
@@ -86,7 +86,7 @@ export function PainelDaConta({
           hint={<span className={cn(cplAcima && "text-warning")}>limite {reais(cplLimite)}</span>}
         />
         <KpiCard
-          label="Saldo da conta Meta Ads" value={reais(saldo)}
+          label="Saldo da conta Meta Ads" acento="primary" value={reais(saldo)}
           hint={saldo === null ? "conta sem saldo pré-pago" : diasDeSaldo !== null ? `~${num(diasDeSaldo)} dia(s) com a verba de hoje` : undefined}
         />
       </KpiGrid>

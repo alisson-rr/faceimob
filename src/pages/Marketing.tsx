@@ -40,6 +40,13 @@ import { brl, monthStart, num } from "@/lib/format";
 import { permissionForPath } from "@/lib/routePermissions";
 import { dbError, describeError } from "@/lib/supabaseError";
 
+/**
+ * Régua dos cartões do Marketing nas cores da marca Faceimob (02/12/2026):
+ * azul, menta, azul claro e amarelo, em vez do sorteio pelo nome do cartão.
+ */
+const ACENTOS_DA_MARCA = ["primary", "brand-mint", "brand-blue-light", "brand-yellow"] as const;
+const acentoDaMarca = (i: number) => ACENTOS_DA_MARCA[i % ACENTOS_DA_MARCA.length];
+
 /** Falha de rede, 500 e timeout não têm `code`: sem uma orientação no fallback,
  *  `describeError` devolve a paráfrase do título e o estado de erro imprime a
  *  mesma frase duas vezes sem dizer o que fazer. */
@@ -406,8 +413,8 @@ export default function Marketing() {
                       ? "status da Meta nas sincronizadas, digitado nas demais"
                       : "status digitado; a Meta não é consultada"}`,
                   },
-                ] as const).map(({ label, value, icon, hint }) => (
-                  <KpiCard key={label} label={label} value={value} icon={icon} hint={hint} />
+                ] as const).map(({ label, value, icon, hint }, i) => (
+                  <KpiCard key={label} label={label} acento={acentoDaMarca(i)} value={value} icon={icon} hint={hint} />
                 ))}
               </KpiGrid>
 
@@ -674,10 +681,11 @@ function DeveloperSummaryPanel({
               { label: "Leads", icon: Users, atual: total.leads, antes: totalAnterior?.leads, fmt: num },
               { label: "Vendas", icon: Target, atual: total.sales, antes: totalAnterior?.sales, fmt: num },
               { label: "VGV", icon: TrendingUp, atual: total.vgv, antes: totalAnterior?.vgv, fmt: brl },
-            ] as const).map(({ label, icon, atual, antes, fmt }) => (
+            ] as const).map(({ label, icon, atual, antes, fmt }, i) => (
               <KpiCard
                 key={label}
                 label={label}
+                acento={acentoDaMarca(i)}
                 value={fmt(atual)}
                 icon={icon}
                 // Sem o mês anterior em mãos não há variação: o cartão mostra o

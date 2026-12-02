@@ -32,6 +32,12 @@ export interface KpiCardProps {
    * cor tirada do rótulo. `preto` é fundo preto com texto branco nos dois temas.
    */
   cor?: KpiCor;
+  /**
+   * Token da régua do topo (ex.: `primary`, `brand-mint`). Sem ele, a cor sai
+   * do nome do cartão (`labelToken`). A tela de Marketing fixa as cores da
+   * marca Faceimob (02/12/2026): o sorteio pelo nome dava violeta e rosa.
+   */
+  acento?: string;
   className?: string;
 }
 
@@ -76,15 +82,16 @@ const deltaIcon = { up: ArrowUpRight, down: ArrowDownRight, flat: ArrowRight };
  * dois respiros de 12 px, sete cartoes somavam 896 px de rolagem antes do
  * primeiro grafico. Do `sm` para cima nada muda.
  */
-export function KpiCard({ label, value, delta, icon: Icon, variant = "default", hint, cor, className }: KpiCardProps) {
+export function KpiCard({ label, value, delta, icon: Icon, variant = "default", hint, cor, acento, className }: KpiCardProps) {
   if (cor) return <KpiCardColorido {...{ label, value, delta, icon: Icon, hint, cor, className }} />;
   const isHighlight = variant === "highlight";
+  const regua = isHighlight ? "gold" : acento ?? labelToken(label);
   const DeltaIcon = delta ? deltaIcon[delta.direction] : null;
   const tone = delta ? (delta.tone ?? (delta.direction === "up" ? "success" : delta.direction === "down" ? "danger" : "neutral")) : "neutral";
 
   return (
     <div
-      style={{ borderTopColor: colorTone(isHighlight ? "gold" : labelToken(label)), backgroundImage: `linear-gradient(135deg, ${colorTone(isHighlight ? "gold" : labelToken(label), 0.12)}, transparent 80%)` }}
+      style={{ borderTopColor: colorTone(regua), backgroundImage: `linear-gradient(135deg, ${colorTone(regua, 0.12)}, transparent 80%)` }}
       className={cn(
         "group relative overflow-hidden rounded-2xl border border-t-4 bg-card p-4 shadow-sm transition-colors duration-200 sm:p-5",
         isHighlight ? "border-highlight/50" : "border-border hover:border-border/80",
