@@ -9,6 +9,11 @@ import { sendWhatsAppTemplate } from "../_shared/meta.ts";
  * `whatsapp-inbound-webhook` reconhece o clique e responde, sem virar lead.
  */
 const MODELO = "relatrio";
+/**
+ * Mensal (0371): no dia 1º o cron manda `{"tipo":"mensal"}`. O modelo tem o
+ * botão "Receber relatório do mês", e o clique recebe o mês fechado.
+ */
+const MODELO_MENSAL = "relatorio_mensal";
 const IDIOMA = "pt_BR";
 // ponytail: imagem fixa servida pelo próprio CRM; evoluir para o cofre quando trocar de domínio.
 const IMAGEM = "https://app.faceimob.com.br/relatorio-meta-ads.jpg";
@@ -20,6 +25,9 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Use POST." }, 405);
   const negado = await requireServiceRole(req, corsHeaders);
   if (negado) return negado;
+
+  const corpo = await req.json().catch(() => ({})) as { tipo?: unknown };
+  const modelo = corpo?.tipo === "mensal" ? MODELO_MENSAL : MODELO;
 
   const db = serviceClient();
   const { data, error } = await db.rpc("relatorio_meta_destinatarios");
@@ -34,7 +42,7 @@ Deno.serve(async (req) => {
     let status: "enviado" | "falhou" = "falhou";
     let erro: string | null = null;
     try {
-      const r = await sendWhatsAppTemplate(d.telefone, MODELO, IDIOMA, [], IMAGEM);
+      const r = await sendWhatsAppTemplate(d.telefone, modelo, IDIOMA, [], IMAGEM);
       if (r.ok) status = "enviado";
       else erro = String((r.data as { error?: { message?: string } })?.error?.message ?? "a Meta recusou").slice(0, 300);
     } catch (e) {
@@ -45,5 +53,5 @@ Deno.serve(async (req) => {
       .insert({ profile_id: d.profile_id, telefone: d.telefone, status, erro });
     if (regErr) console.error("relatorio-meta-whatsapp: envio não registrado —", regErr.message);
   }
-  return json({ ok: true, destinatarios: destinatarios.length, enviados });
+  return json({ ok: true, modelo, destinatarios: destinatarios.length, enviados });
 });

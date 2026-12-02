@@ -17,6 +17,7 @@ import {
   numeroIgnorado,
   PEDIDO_DE_TELEFONE,
   pedeRelatorio,
+  pedeRelatorioMensal,
   extensaoDaMidia,
   type InboundMessage,
   inicioDoDiaEmSaoPaulo,
@@ -780,14 +781,17 @@ Deno.serve(async (req) => {
         ehDestinatario = numeroIgnorado(phone);
       }
       if (ehDestinatario !== true) return false;
-      if (!(msg.tipo === "texto" && pedeRelatorio(msg.text))) {
+      const mensal = msg.tipo === "texto" && pedeRelatorioMensal(msg.text);
+      if (!(msg.tipo === "texto" && (pedeRelatorio(msg.text) || mensal))) {
         if (await conversaDoContato(contato, false)) return false;
         await registrar(msg, contato, "ignorado", { detail: "sócio/administrador sem conversa aberta" });
         return true;
       }
       let status: "relatorio_enviado" | "relatorio_falhou" = "relatorio_falhou";
       let erro: string | null = null;
-      const { data: texto, error: txtErr } = await supabase.rpc("meta_relatorio_whatsapp_texto");
+      const { data: texto, error: txtErr } = await supabase.rpc(
+        mensal ? "meta_relatorio_mensal_whatsapp_texto" : "meta_relatorio_whatsapp_texto",
+      );
       if (txtErr || typeof texto !== "string") {
         erro = `relatório não montado: ${txtErr?.message ?? "vazio"}`;
       } else {

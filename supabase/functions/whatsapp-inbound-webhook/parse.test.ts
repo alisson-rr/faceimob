@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   AUDIO_NAO_TRANSCRITO, AUDIOS_POR_TELEFONE_DIA, baloesDaResposta, corpoDaMensagem, decidirReentrega, decidirRota, inicioDoDiaEmSaoPaulo, numeroIgnorado,
-  caminhoDoAnexo, extensaoDaMidia, extrairTelefone, leituraDaMidia, lerWebhook, pedeRelatorio, MIDIAS_POR_TELEFONE_DIA, nomeDoAnexo, nomeDoAudio, parseMessages, passouDoTetoDeAudios, passouDoTetoDeMidias, planejar,
+  caminhoDoAnexo, extensaoDaMidia, extrairTelefone, leituraDaMidia, lerWebhook, pedeRelatorio, pedeRelatorioMensal, MIDIAS_POR_TELEFONE_DIA, nomeDoAnexo, nomeDoAudio, parseMessages, passouDoTetoDeAudios, passouDoTetoDeMidias, planejar,
   RESERVA_DO_AUDIO, RESERVA_RETOMADA,
 } from "./parse.ts";
 
@@ -364,6 +364,13 @@ describe("relatório da Meta pelo WhatsApp (0336)", () => {
     expect(m.text).toBe("Receber relatório");
     expect(pedeRelatorio(m.text)).toBe(true);
     expect(pedeRelatorio(" receber relatorio ")).toBe(true);
+  });
+
+  it("o botão do modelo mensal (0371) pede o mês, e não o de ontem", () => {
+    expect(pedeRelatorioMensal("Receber relatório do mês")).toBe(true);
+    expect(pedeRelatorioMensal(" receber relatorio do mes ")).toBe(true);
+    expect(pedeRelatorio("Receber relatório do mês")).toBe(false);
+    expect(pedeRelatorioMensal("Receber relatório")).toBe(false);
   });
 
   it("outra frase não pede o relatório", () => {
