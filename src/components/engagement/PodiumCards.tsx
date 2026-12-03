@@ -106,7 +106,7 @@ function PodioEmDegraus({ entries, className }: { entries: PodiumEntry[]; classN
               <span className="sr-only">{lugar}º lugar: </span>
               {entry.name}
             </p>
-            {entry.detail && <p className="w-full truncate text-center text-[11px] text-muted-foreground">{entry.detail}</p>}
+            {entry.detail && <p className="w-full truncate text-center text-xs text-muted-foreground">{entry.detail}</p>}
             <div
               className={cn(
                 "flex w-full flex-col items-center justify-center rounded-t-xl rounded-b-md",
