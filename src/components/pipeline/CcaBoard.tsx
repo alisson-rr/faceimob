@@ -261,7 +261,7 @@ export const CcaBoard = memo(function CcaBoard({
                 />
               </div>
 
-              <div className="flex-1 space-y-2 rounded-b-2xl bg-muted/50 p-2">
+              <div className="coluna-relevo flex-1 space-y-2 rounded-b-2xl bg-muted/50 p-2">
                 {stageDeals.slice(0, limite).map((deal) => {
                   const envio = sendCounts?.get(deal.dealId);
                   const enviado = [
@@ -275,7 +275,7 @@ export const CcaBoard = memo(function CcaBoard({
                       onDragStart={(event) => iniciarArraste(event, deal)}
                       onDragEnd={encerrarArraste}
                       className={cn(
-                        "space-y-2 rounded-xl border border-l-4 border-border bg-card p-3 transition-opacity",
+                        "cartao-lead space-y-2 rounded-xl border border-l-4 border-border bg-card p-3 transition-opacity",
                         canAct && "cursor-grab active:cursor-grabbing",
                         arrastando === deal.caseId && "opacity-50",
                       )}
