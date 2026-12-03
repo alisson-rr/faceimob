@@ -185,7 +185,7 @@ function DealCardBase({
   return (
     <article
       className={cn(
-        "relative rounded-xl border border-l-4 border-border/40 bg-card p-3 text-left transition-all",
+        "cartao-lead relative rounded-xl border border-l-4 border-border/40 bg-card p-3 text-left transition-all",
         "hover:border-primary/30 hover:shadow-lg",
         dragging && "scale-95 opacity-40",
         isOffMesAnterior && "opacity-70",
