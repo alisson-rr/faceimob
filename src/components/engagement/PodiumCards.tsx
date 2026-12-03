@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Crown } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { num } from "@/lib/format";
 import { podiumRingClass } from "@/lib/tone";
@@ -73,9 +74,76 @@ export interface PodiumCardsProps {
   tamanho?: "compacto" | "grande";
 }
 
+/** Pílula de metal do pódio do Game (modelo C, 03/12/2026) — classes em index.css. */
+const METAL_DO_PODIO = ["podio-ouro", "podio-prata", "podio-bronze"];
+
+/**
+ * Pódio do Game no modelo C (escolhido em 03/12/2026): o líder num cartão de
+ * ouro largo, com a coroa e "Líder do mês"; o 2º e o 3º lado a lado embaixo, em
+ * prata e bronze. O DOM segue 1º, 2º, 3º para o leitor de tela. Colocação
+ * congelada fora do pódio (5º da casa) volta ao cartão neutro, sem coroa.
+ */
+function PodioLiderDestaque({ entries, className }: { entries: PodiumEntry[]; className?: string }) {
+  return (
+    <ol className={cn("grid grid-cols-2 gap-3", className)}>
+      {entries.slice(0, 3).map((entry, index) => {
+        const lugar = entry.place ?? index + 1;
+        const metal = METAL_DO_PODIO[lugar - 1];
+        const destaque = index === 0;
+        return (
+          <li key={entry.id} className={cn("min-w-0", destaque && "col-span-2")}>
+            <div
+              className={cn(
+                "flex h-full min-w-0 rounded-2xl",
+                metal ? cn("podio-metal", metal) : "border border-border bg-card text-card-foreground",
+                destaque ? "items-center gap-4 px-4 py-4" : "flex-col items-center gap-1.5 px-3 py-3 text-center",
+              )}
+            >
+              <Avatar className={cn("shrink-0 ring-2 ring-white/70 shadow-lg", destaque ? "h-16 w-16" : "h-11 w-11")}>
+                <AvatarImage src={entry.avatarUrl || undefined} alt="" />
+                <AvatarFallback className="bg-[#13264f] text-sm font-extrabold text-white">{initials(entry.name)}</AvatarFallback>
+              </Avatar>
+              <div className={cn("min-w-0", destaque && "flex-1")}>
+                {destaque && lugar === 1 && (
+                  <p aria-hidden className="flex items-center gap-1 text-xs font-extrabold uppercase tracking-wide">
+                    <Crown className="h-4 w-4 fill-current" /> Líder do mês
+                  </p>
+                )}
+                <p className={cn("break-words font-extrabold leading-tight", destaque ? "line-clamp-2 text-lg" : "line-clamp-2 text-sm")}>
+                  <span className="sr-only">{lugar}º lugar: </span>
+                  {!destaque && <span aria-hidden>{lugar}º · </span>}
+                  {entry.name}
+                </p>
+                {entry.detail && (
+                  <p className={cn("truncate text-xs font-semibold", metal ? "opacity-80" : "text-muted-foreground")}>{entry.detail}</p>
+                )}
+                {!destaque && (
+                  <p className="mt-1 text-lg font-extrabold leading-none tabular-nums">{entry.value ?? `${num(entry.points)} pts`}</p>
+                )}
+              </div>
+              {destaque && (
+                <p className="shrink-0 text-right font-extrabold leading-none tabular-nums">
+                  {entry.value ?? (
+                    <>
+                      <span className="block text-3xl">{num(entry.points)}</span>
+                      <span className="text-xs">pontos</span>
+                    </>
+                  )}
+                </p>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 export function PodiumCards({ entries, className, tamanho = "compacto" }: PodiumCardsProps) {
   if (!entries.length) return null;
   const grande = tamanho === "grande";
+  // O Game (compacto) usa o modelo C; o ranking de vendas da Dashboard segue o deitado.
+  if (!grande) return <PodioLiderDestaque entries={entries} className={className} />;
 
   return (
     <ol className={cn(

@@ -23,75 +23,60 @@ async function render(entries: PodiumEntry[]) {
 }
 
 /**
- * O pódio do print do cliente (10/09/2026): prata à esquerda, OURO MAIOR NO
- * MEIO, bronze à direita — medalha de fita e degradê do preto ao metal (26/09/2026).
- *
- * O que este arquivo trava é a parte que quebra em silêncio: a ordem visual e a
- * do DOM são diferentes de propósito, e trocar um `order-*` sem querer coroaria
- * o segundo colocado sem nenhum erro aparecer.
+ * Pódio do Game no modelo C (03/12/2026): líder em destaque e 2º e 3º lado a
+ * lado. O que este arquivo trava é a parte que quebra em silêncio: a ordem do
+ * DOM (leitor de tela ouve 1º, 2º, 3º), o metal de cada colocação e a
+ * colocação congelada que não pode ganhar ouro.
  */
 describe("PodiumCards", () => {
-  it("ouro fica no MEIO na tela e em PRIMEIRO no DOM", async () => {
+  it("o líder vem primeiro no DOM e ocupa a linha inteira", async () => {
     const { container, unmount } = await render(TRIO);
     const cartoes = Array.from(container.querySelectorAll("li"));
 
-    // Leitor de tela e celular leem 1º, 2º, 3º.
     expect(cartoes.map((li) => li.textContent)).toEqual([
       expect.stringContaining("Kayteane Botelho Araujo"),
       expect.stringContaining("Junior Moraes"),
       expect.stringContaining("Marcelo Vergara"),
     ]);
-    // A grade de três colunas põe o ouro na do meio.
-    expect(cartoes[0].className).toContain("sm:order-2");
-    expect(cartoes[1].className).toContain("sm:order-1");
-    expect(cartoes[2].className).toContain("sm:order-3");
+    expect(cartoes[0].className).toContain("col-span-2");
+    expect(cartoes[1].className).not.toContain("col-span-2");
+    expect(cartoes[0].textContent).toContain("Líder do mês");
 
     await unmount();
   });
 
-  it("pinta os três colocados com o degradê do print e mantém o ouro maior", async () => {
+  it("pinta ouro, prata e bronze", async () => {
     const { container, unmount } = await render(TRIO);
     const cartoes = Array.from(container.querySelectorAll("li > div"));
-    const [ouro, prata] = cartoes;
-
-    // Cor fixa, não token: o topo preto é o mesmo nos dois temas.
-    cartoes.forEach((cartao, index) => {
-      expect(cartao.className).toContain("from-black");
-      expect(cartao.className).toContain(`to-[${["#e2b43c", "#c4c4c4", "#e56f28"][index]}]`);
-      expect(cartao.className).toContain("text-white");
+    ["podio-ouro", "podio-prata", "podio-bronze"].forEach((metal, index) => {
+      expect(cartoes[index].className).toContain("podio-metal");
+      expect(cartoes[index].className).toContain(metal);
     });
-    // O crescimento do primeiro cartão só existe a partir do tablet.
-    expect(ouro.className).toContain("sm:min-h-28");
-    expect(prata.className).not.toContain("sm:min-h-28");
 
     await unmount();
   });
 
-  it("a colocação aparece na medalha e também escrita, para o leitor de tela", async () => {
+  it("a colocação aparece escrita para o leitor de tela, com os pontos", async () => {
     const { container, unmount } = await render(TRIO);
-    const ouro = container.querySelector("li");
+    const [ouro, prata] = Array.from(container.querySelectorAll("li"));
 
-    // A medalha é imagem decorativa; quem anuncia a colocação é o `sr-only`.
-    const medalha = ouro?.querySelector("img[aria-hidden]");
-    expect(medalha?.getAttribute("src")).toContain("medalha-ouro");
-    expect(medalha?.getAttribute("alt")).toBe("");
-    expect(ouro?.querySelector(".sr-only")?.textContent).toBe("1º lugar: ");
-    expect(ouro?.textContent).toContain("360 pontos");
+    expect(ouro.querySelector(".sr-only")?.textContent).toBe("1º lugar: ");
+    expect(ouro.textContent).toContain("360");
+    expect(prata.querySelector(".sr-only")?.textContent).toBe("2º lugar: ");
+    expect(prata.textContent).toContain("268 pts");
 
     await unmount();
   });
 
-  it("colocação congelada manda na medalha e na cor", async () => {
+  it("colocação congelada fora do pódio volta ao neutro, sem coroa", async () => {
     // Temporada fechada vista por corretor: o primeiro do recorte pode ser o 5º
     // da casa, e coroá-lo de ouro brigaria com a tabela ao lado.
     const { container, unmount } = await render([{ ...TRIO[0], place: 5 }]);
     const cartao = container.querySelector("li > div");
 
-    // Fora do pódio o cartão e a medalha voltam ao neutro do tema.
     expect(cartao?.className).toContain("bg-card");
-    expect(cartao?.className).not.toContain("from-black");
-    expect(container.querySelector("li img")).toBeNull();
-    expect(container.querySelector("li [aria-hidden]")?.textContent).toBe("5");
+    expect(cartao?.className).not.toContain("podio-metal");
+    expect(container.textContent).not.toContain("Líder do mês");
     expect(container.querySelector(".sr-only")?.textContent).toBe("5º lugar: ");
 
     await unmount();
