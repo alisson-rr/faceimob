@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Megaphone, Star, Trophy, type LucideIcon } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -88,7 +88,9 @@ export default function PainelDoCorretor({ open, onOpenChange, pipeline }: Paine
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/* Um X só: o `DialogContent` do shadcn já desenha o dele (ui/dialog.tsx).
           O "Fechar" do rodapé é o do print e não repete o ícone. */}
-      <DialogContent className="flex max-h-[90vh] max-w-5xl flex-col overflow-hidden">
+      {/* `visual-colorido` aqui porque o diálogo abre num portal, fora do
+          AppLayout: sem ela o Painel ficava sem o relevo do resto do app. */}
+      <DialogContent className="visual-colorido flex max-h-[90vh] max-w-5xl flex-col overflow-hidden">
         <DialogHeader>
           <DialogTitle>Painel</DialogTitle>
           {/* O print tem só o título. A descrição fica no DOM em `sr-only`
@@ -128,11 +130,14 @@ function Colunas({ deals }: { deals?: LegacyDealRecord[] }) {
   );
 }
 
-/** Caixa comum das três colunas: título âmbar e o conteúdo logo abaixo, como no print. */
-function Caixa({ titulo, children }: { titulo: string; children: ReactNode }) {
+/** Caixa comum das três colunas: azulejo colorido, título âmbar e o conteúdo abaixo. */
+function Caixa({ titulo, icone: Icone, cor, children }: { titulo: string; icone: LucideIcon; cor: string; children: ReactNode }) {
   return (
-    <section className="flex min-h-0 flex-col rounded-2xl border border-border bg-card p-3 text-card-foreground">
-      <h3 className="mb-2 font-display text-sm font-bold text-warning">{titulo}</h3>
+    <section data-cartao className="flex min-h-0 flex-col rounded-2xl border border-border bg-card p-4 text-card-foreground">
+      <h3 className="mb-3 flex items-center gap-2.5 font-display text-sm font-bold text-warning">
+        <span aria-hidden className={`icone-relevo icone-relevo-sm ${cor}`}><Icone className="h-5 w-5" /></span>
+        {titulo}
+      </h3>
       <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
     </section>
   );
@@ -162,7 +167,7 @@ function Pontuacao() {
 
   if (temporada.isError || placar.isError || regras.isError) {
     return (
-      <Caixa titulo={titulo}>
+      <Caixa titulo={titulo} icone={Trophy} cor="icone-dourado">
         {/* Falha de leitura NÃO vira zero: zero é uma afirmação sobre o placar
             que a tela não conseguiu fazer. */}
         <EmptyState
@@ -180,7 +185,7 @@ function Pontuacao() {
 
   if (temporada.isPending || (temporada.data && (placar.isPending || regras.isPending))) {
     return (
-      <Caixa titulo={titulo}>
+      <Caixa titulo={titulo} icone={Trophy} cor="icone-dourado">
         <LoadingState variant="list" rows={5} label="Carregando a pontuação…" />
       </Caixa>
     );
@@ -188,7 +193,7 @@ function Pontuacao() {
 
   if (!temporada.data) {
     return (
-      <Caixa titulo={titulo}>
+      <Caixa titulo={titulo} icone={Trophy} cor="icone-dourado">
         <p className="text-sm text-muted-foreground">
           Nenhuma temporada aberta no momento. A pontuação volta quando a próxima começar.
         </p>
@@ -203,7 +208,7 @@ function Pontuacao() {
   const maior = Math.max(0, ...itens.map((item) => item.points));
 
   return (
-    <Caixa titulo={titulo}>
+    <Caixa titulo={titulo} icone={Trophy} cor="icone-dourado">
       <p className="mb-2 font-display text-xl font-bold tabular-nums text-gold">{num(total)} pts</p>
       <ul className="space-y-2">
         {itens.map((item) => {
@@ -217,12 +222,12 @@ function Pontuacao() {
               <div className="flex items-center gap-2">
                 <div
                   aria-hidden
-                  className="h-2 min-w-0 flex-1 overflow-hidden rounded-sm border border-border bg-muted"
+                  className="relevo-afundado h-2.5 min-w-0 flex-1 overflow-hidden rounded-full border border-border"
                 >
                   <div
                     className={cn(
-                      "h-full rounded-sm transition-[width]",
-                      item.code === "venda" ? "bg-success" : "bg-primary",
+                      "h-full rounded-full bg-gradient-to-r transition-[width]",
+                      item.code === "venda" ? "from-success/70 to-success" : "from-primary/60 to-primary",
                     )}
                     style={{ width: `${pct}%` }}
                   />
@@ -254,7 +259,7 @@ function Mural() {
 
   if (mural.isPending) {
     return (
-      <Caixa titulo="Recados Faceimob">
+      <Caixa titulo="Recados Faceimob" icone={Megaphone} cor="icone-roxo">
         <LoadingState variant="list" rows={3} label="Carregando os recados…" />
       </Caixa>
     );
@@ -262,7 +267,7 @@ function Mural() {
 
   if (mural.isError) {
     return (
-      <Caixa titulo="Recados Faceimob">
+      <Caixa titulo="Recados Faceimob" icone={Megaphone} cor="icone-roxo">
         <EmptyState
           icon={AlertTriangle}
           tone="danger"
@@ -276,7 +281,7 @@ function Mural() {
   const { recados, dicas } = mural.data;
 
   return (
-    <Caixa titulo="Recados Faceimob">
+    <Caixa titulo="Recados Faceimob" icone={Megaphone} cor="icone-roxo">
       <div className="space-y-3">
         {recados.length === 0 && (
           <p className="text-sm text-muted-foreground">Nenhum recado publicado no momento.</p>
@@ -489,5 +494,5 @@ function Destaques({ deals }: { deals?: LegacyDealRecord[] }) {
     );
   };
 
-  return <Caixa titulo="Destaques">{corpo()}</Caixa>;
+  return <Caixa titulo="Destaques" icone={Star} cor="icone-azul">{corpo()}</Caixa>;
 }
