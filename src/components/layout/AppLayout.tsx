@@ -12,11 +12,11 @@ import { BrandMotif } from "@/components/shared/BrandMotif";
 import { useAuth } from "@/contexts/AuthContext";
 import { AvisoSessaoExpirada } from "@/components/layout/AvisoSessaoExpirada";
 import { RetornoPendenteDialog } from "@/components/leads/RetornoPendenteDialog";
-import { Trophy } from "lucide-react";
+import { Crown, Trophy } from "lucide-react";
 import { useGameRanking } from "@/hooks/useGameRanking";
 import { cn } from "@/lib/utils";
 import { podiumTextClass } from "@/lib/tone";
-import { CHIP_DO_PODIO, MEDALHA_DO_PODIO, METAL_DO_CHIP } from "@/components/engagement/podioVisual";
+import { CHIP_METALICO } from "@/components/engagement/podioVisual";
 
 /** Só o rótulo lê a rota: no corpo do layout, cada troca de tela re-renderizava menu, cabeçalho e sino. */
 function TituloDaPagina() {
@@ -87,33 +87,30 @@ export default function AppLayout() {
               {headerScores.map((s) => {
                 // `rank` da tira é 1º, 2º, 3º; o pódio é base 0. Do 4º em diante
                 // (a própria posição do corretor) não há metal: chip neutro.
-                const metal = METAL_DO_CHIP[s.rank - 1];
-                const medalha = MEDALHA_DO_PODIO[s.rank - 1];
+                // Modelo C, "troféu metálico" (02/12/2026): a pílula inteira na cor
+                // do metal, coroa no líder e os pontos num selo escuro.
+                const metal = CHIP_METALICO[s.rank - 1];
+                if (metal) {
+                  return (
+                    <div key={s.broker.id} className={cn("chip-metalico interactive ease-premium flex items-center gap-1.5 rounded-full py-1 pl-2.5 pr-1", metal)}>
+                      {s.rank === 1 && <Crown className="h-3.5 w-3.5 fill-current" aria-hidden />}
+                      <span className="text-xs font-extrabold tabular-nums">{s.rank}º</span>
+                      <span className="max-w-[140px] truncate text-xs font-bold">{s.broker.name}</span>
+                      <span className="chip-metalico-pontos rounded-full px-2 py-0.5 text-xs font-extrabold tabular-nums">
+                        {s.points} pts
+                      </span>
+                    </div>
+                  );
+                }
                 return (
                   <div
                     key={s.broker.id}
-                    className={cn(
-                      "interactive ease-premium selo-relevo flex items-center gap-2 rounded-full border py-1 pl-1.5 pr-3",
-                      metal ? cn(CHIP_DO_PODIO, metal.borda) : "border-border bg-card/60 hover:border-primary/40",
-                    )}
+                    className="interactive ease-premium selo-relevo flex items-center gap-2 rounded-full border border-border bg-card/60 py-1 pl-1.5 pr-3 hover:border-primary/40"
                   >
-                    {medalha ? (
-                      <>
-                        <span className="sr-only">{s.rank}º</span>
-                        <img src={medalha} alt="" aria-hidden className="-my-1 h-7 w-7 shrink-0 object-contain" />
-                      </>
-                    ) : (
-                      <>
-                        <span className="text-xs font-bold tabular-nums text-primary">{s.rank}º</span>
-                        <Trophy className={cn("h-3.5 w-3.5", podiumTextClass(s.rank - 1))} aria-hidden />
-                      </>
-                    )}
-                    <span className={cn("max-w-[140px] truncate text-xs font-medium", metal && "text-white/85")}>
-                      {s.broker.name}
-                    </span>
-                    <span className={cn("text-xs font-bold tabular-nums", metal ? metal.pontos : "text-muted-foreground")}>
-                      {s.points} pts
-                    </span>
+                    <span className="text-xs font-bold tabular-nums text-primary">{s.rank}º</span>
+                    <Trophy className={cn("h-3.5 w-3.5", podiumTextClass(s.rank - 1))} aria-hidden />
+                    <span className="max-w-[140px] truncate text-xs font-medium">{s.broker.name}</span>
+                    <span className="text-xs font-bold tabular-nums text-muted-foreground">{s.points} pts</span>
                   </div>
                 );
               })}
