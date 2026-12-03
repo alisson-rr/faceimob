@@ -99,111 +99,130 @@ export function PainelDaConta({
         <Metrica rotulo="Cliques" valor={num(atual.cliques)} delta={seta(v(atual.cliques, antes.cliques), "sobe_bom")} />
       </div>
 
-      <GraficoDeCusto dias={dias} linha="cadastro" periodoRotulo={periodoRotulo} ultimoDiaCorrendo={ultimoDiaCorrendo} />
-      <GraficoDeCusto dias={dias} linha="conversa" periodoRotulo={periodoRotulo} ultimoDiaCorrendo={ultimoDiaCorrendo} />
+      <GraficoDeCusto dias={dias} periodoRotulo={periodoRotulo} ultimoDiaCorrendo={ultimoDiaCorrendo} />
     </div>
   );
 }
 
-const TEXTO_DA_LINHA: Record<LinhaDoGrafico, { titulo: string; campanhas: string; total: string; custo: string; vazio: string; cor: string }> = {
-  cadastro: {
-    titulo: "Custo por cadastro por dia", campanhas: "Campanhas de formulário e landing page.", total: "Cadastros",
-    custo: "Custo por cadastro", vazio: "Nenhum cadastro de campanha no período.", cor: "highlight",
-  },
-  conversa: {
-    titulo: "Custo por conversa por dia", campanhas: "Campanhas de WhatsApp.", total: "Conversas",
-    custo: "Custo por conversa", vazio: "Nenhuma conversa de campanha no período.", cor: "primary",
-  },
+const LINHAS: LinhaDoGrafico[] = ["cadastro", "conversa"];
+
+const TEXTO_DA_LINHA: Record<LinhaDoGrafico, { nome: string; campanhas: string; total: string; custo: string; cor: string; rotulo: "top" | "bottom" }> = {
+  cadastro: { nome: "Cadastro", campanhas: "formulário e landing page", total: "Cadastros", custo: "Custo por cadastro", cor: "highlight", rotulo: "top" },
+  conversa: { nome: "Conversa", campanhas: "WhatsApp", total: "Conversas", custo: "Custo por conversa", cor: "primary", rotulo: "bottom" },
 };
 
-/** Um gráfico por linha (cadastro ou conversa), cada um contra a própria média. */
-function GraficoDeCusto({ dias, linha, periodoRotulo, ultimoDiaCorrendo }: {
-  dias: MetaDiaRow[]; linha: LinhaDoGrafico; periodoRotulo: string; ultimoDiaCorrendo: boolean;
-}) {
+/** Números de uma linha no topo do gráfico: total, investido, média e a tendência. */
+function ResumoDaLinha({ dias, linha }: { dias: MetaDiaRow[]; linha: LinhaDoGrafico }) {
   const t = TEXTO_DA_LINHA[linha];
-  const cor = tone(t.cor);
-  const serie = serieDeCusto(dias, linha);
   const { media, primeiraParaUltima, resultados, investido } = resumoDoGrafico(dias, linha);
+  return (
+    <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
+      <p className="flex min-w-[7rem] items-center gap-2 font-bold">
+        <span className="h-3 w-3 rounded-full" style={{ background: tone(t.cor) }} aria-hidden />
+        {t.nome}
+      </p>
+      <div>
+        <p className="text-eyebrow">{t.total}</p>
+        <p className="text-lg font-bold tabular-nums">{num(resultados)}</p>
+      </div>
+      <div>
+        <p className="text-eyebrow">Investido</p>
+        <p className="text-lg font-bold tabular-nums">{reais(investido)}</p>
+      </div>
+      <div>
+        <p className="text-eyebrow">Média do período</p>
+        <p className="text-lg font-bold tabular-nums">{reais(media)}</p>
+      </div>
+      {primeiraParaUltima !== null && (
+        <div>
+          <p className="text-eyebrow">1ª semana → última</p>
+          <p className={cn("flex items-center gap-1 text-lg font-bold tabular-nums",
+            primeiraParaUltima <= 0 ? "text-success" : "text-destructive")}>
+            {primeiraParaUltima <= 0 ? <ArrowDown className="h-4 w-4" aria-hidden /> : <ArrowUp className="h-4 w-4" aria-hidden />}
+            {Math.round(Math.abs(primeiraParaUltima) * 100)}% {primeiraParaUltima <= 0 ? "melhor" : "pior"}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+type PontoDoGrafico = { cx?: number; cy?: number; payload?: { dia: string } & Partial<Record<LinhaDoGrafico, number | null>> };
+
+/**
+ * Custo por cadastro e por conversa no mesmo gráfico (pedido de 03/12/2026),
+ * para ver as duas linhas se cruzando. Cada linha segue contra a própria média
+ * (tracejado na cor dela): o ponto verde/vermelho compara com essa média.
+ */
+function GraficoDeCusto({ dias, periodoRotulo, ultimoDiaCorrendo }: {
+  dias: MetaDiaRow[]; periodoRotulo: string; ultimoDiaCorrendo: boolean;
+}) {
+  const medias = { cadastro: resumoDoGrafico(dias, "cadastro").media, conversa: resumoDoGrafico(dias, "conversa").media };
+  const conversas = serieDeCusto(dias, "conversa");
+  const serie = serieDeCusto(dias, "cadastro").map((d, i) => ({ dia: d.dia, rotulo: d.rotulo, cadastro: d.cpl, conversa: conversas[i]?.cpl ?? null }));
   const ultimo = serie.at(-1)?.dia;
+  const temDado = serie.some((d) => d.cadastro !== null || d.conversa !== null);
 
   return (
-    <section data-cartao aria-labelledby={`custo-por-dia-${linha}`} className="rounded-2xl border border-border bg-card p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h3 id={`custo-por-dia-${linha}`} className="flex items-center gap-2 font-bold">
-            <span className="h-3 w-3 rounded-full" style={{ background: cor }} aria-hidden />
-            {t.titulo} · {periodoRotulo}
-          </h3>
-          <p className="text-xs text-muted-foreground">{t.campanhas} Quanto menor, melhor. Passe o dedo nos dias para ver o detalhe.</p>
-        </div>
-        <div className="flex flex-wrap gap-6 text-right">
-          <div>
-            <p className="text-eyebrow">{t.total}</p>
-            <p className="text-xl font-bold tabular-nums">{num(resultados)}</p>
-          </div>
-          <div>
-            <p className="text-eyebrow">Investido</p>
-            <p className="text-xl font-bold tabular-nums">{reais(investido)}</p>
-          </div>
-          <div>
-            <p className="text-eyebrow">Média do período</p>
-            <p className="text-xl font-bold tabular-nums">{reais(media)}</p>
-          </div>
-          {primeiraParaUltima !== null && (
-            <div>
-              <p className="text-eyebrow">1ª semana → última</p>
-              <p className={cn("flex items-center justify-end gap-1 text-xl font-bold tabular-nums",
-                primeiraParaUltima <= 0 ? "text-success" : "text-destructive")}>
-                {primeiraParaUltima <= 0 ? <ArrowDown className="h-4 w-4" aria-hidden /> : <ArrowUp className="h-4 w-4" aria-hidden />}
-                {Math.round(Math.abs(primeiraParaUltima) * 100)}% {primeiraParaUltima <= 0 ? "melhor" : "pior"}
-              </p>
-            </div>
-          )}
-        </div>
+    <section data-cartao aria-labelledby="custo-por-dia" className="rounded-2xl border border-border bg-card p-4">
+      <h3 id="custo-por-dia" className="font-bold">Custo por cadastro e por conversa por dia · {periodoRotulo}</h3>
+      <p className="text-xs text-muted-foreground">
+        Cadastro = campanhas de formulário e landing page; conversa = campanhas de WhatsApp. Quanto menor, melhor. Passe o dedo nos dias para ver o detalhe.
+      </p>
+      <div className="mt-3 space-y-2">
+        {LINHAS.map((linha) => <ResumoDaLinha key={linha} dias={dias} linha={linha} />)}
       </div>
 
-      {serie.some((d) => d.cpl !== null) ? (
-        <div className="mt-4 h-64">
+      {temDado ? (
+        <div className="mt-4 h-72">
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={serie} margin={{ top: 24, right: 16, left: 0, bottom: 0 }}>
+            <LineChart data={serie} margin={{ top: 24, right: 16, left: 0, bottom: 16 }}>
               <CartesianGrid stroke={chartGrid} vertical={false} strokeOpacity={0.4} />
               <XAxis dataKey="rotulo" {...chartAxis} />
               <YAxis hide domain={["dataMin - 2", "dataMax + 2"]} />
               <Tooltip
                 {...chartTooltip}
                 labelFormatter={(_, p) => (p?.[0]?.payload?.dia ? new Date(`${p[0].payload.dia}T12:00:00`).toLocaleDateString("pt-BR") : "")}
-                formatter={(valor: number) => [reais(valor), t.custo]}
+                formatter={(valor: number, chave: string) => [reais(valor), TEXTO_DA_LINHA[chave as LinhaDoGrafico]?.custo ?? chave]}
               />
-              {media !== null && <ReferenceLine y={media} stroke={tone("muted-foreground")} strokeDasharray="5 5" />}
-              <Line
-                {...chartStill} type="monotone" dataKey="cpl" connectNulls stroke={cor} strokeWidth={2.5}
-                dot={({ cx, cy, payload }: { cx?: number; cy?: number; payload?: { cpl: number | null; dia: string } }) => {
-                  if (cx === undefined || cy === undefined || payload?.cpl == null) return <g key={`v-${payload?.dia}`} />;
-                  const acima = media !== null && payload.cpl > media;
-                  const correndo = ultimoDiaCorrendo && payload.dia === ultimo;
-                  return (
-                    <circle
-                      key={payload.dia} cx={cx} cy={cy} r={correndo ? 6 : 4.5}
-                      fill={tone(acima ? "destructive" : "success")}
-                      stroke={correndo ? cor : tone("card")} strokeWidth={2}
-                    />
-                  );
-                }}
-              >
-                <LabelList dataKey="cpl" position="top" offset={10} fontSize={11} fill={tone("foreground")}
-                  formatter={(valor: number | null) => (valor == null ? "" : decimal(valor))} />
-              </Line>
+              {LINHAS.map((linha) => medias[linha] !== null && (
+                <ReferenceLine key={`media-${linha}`} y={medias[linha]!} stroke={tone(TEXTO_DA_LINHA[linha].cor)} strokeOpacity={0.6} strokeDasharray="5 5" />
+              ))}
+              {LINHAS.map((linha) => {
+                const cor = tone(TEXTO_DA_LINHA[linha].cor);
+                const media = medias[linha];
+                return (
+                  <Line
+                    key={linha} {...chartStill} type="monotone" dataKey={linha} connectNulls stroke={cor} strokeWidth={2.5}
+                    dot={({ cx, cy, payload }: PontoDoGrafico) => {
+                      const valor = payload?.[linha];
+                      if (cx === undefined || cy === undefined || valor == null) return <g key={`v-${linha}-${payload?.dia}`} />;
+                      const correndo = ultimoDiaCorrendo && payload?.dia === ultimo;
+                      return (
+                        <circle
+                          key={`${linha}-${payload?.dia}`} cx={cx} cy={cy} r={correndo ? 6 : 4.5}
+                          fill={tone(media !== null && valor > media ? "destructive" : "success")}
+                          stroke={correndo ? cor : tone("card")} strokeWidth={2}
+                        />
+                      );
+                    }}
+                  >
+                    <LabelList dataKey={linha} position={TEXTO_DA_LINHA[linha].rotulo} offset={10} fontSize={11} fill={cor}
+                      formatter={(valor: number | null) => (valor == null ? "" : decimal(valor))} />
+                  </Line>
+                );
+              })}
             </LineChart>
           </ResponsiveContainer>
         </div>
       ) : (
-        <p className="py-10 text-center text-sm text-muted-foreground">{t.vazio}</p>
+        <p className="py-10 text-center text-sm text-muted-foreground">Nenhum cadastro nem conversa de campanha no período.</p>
       )}
 
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-success" aria-hidden />abaixo da média</span>
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-destructive" aria-hidden />acima da média</span>
-        <span>- - - média do período</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-success" aria-hidden />abaixo da média da linha</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-destructive" aria-hidden />acima da média da linha</span>
+        <span>- - - média do período, na cor de cada linha</span>
         {ultimoDiaCorrendo && <span>o último dia é hoje e ainda está correndo</span>}
       </div>
     </section>

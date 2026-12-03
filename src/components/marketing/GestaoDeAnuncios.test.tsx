@@ -85,8 +85,11 @@ describe("GestaoDeAnuncios", () => {
     expect(el.textContent).toContain("Saldo da conta Meta Ads");
     // Custo por resultado do período, dos números por dia: 109 investidos ÷ 5 leads.
     expect(el.textContent).toMatch(/Custo por resultado.*R\$\s21,80/);
-    expect(el.textContent).toContain("Custo por cadastro por dia");
-    expect(el.textContent).toContain("Custo por conversa por dia");
+    // Cadastro e conversa no mesmo gráfico (03/12/2026), cada um com o seu resumo.
+    expect(el.textContent).toContain("Custo por cadastro e por conversa por dia");
+    expect(el.querySelectorAll("#custo-por-dia")).toHaveLength(1);
+    expect(el.textContent).toContain("Cadastros");
+    expect(el.textContent).toContain("Conversas");
     expect(el.textContent).toContain("Simulador de budget diário");
   });
 
