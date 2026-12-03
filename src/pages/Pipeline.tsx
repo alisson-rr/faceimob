@@ -486,14 +486,14 @@ export default function Pipeline() {
       {(ccaQueue.data?.length ?? 0) > 0 && (
         <section
           aria-label="Sua posição nas filas do CCA"
-          className="flex flex-wrap items-center gap-2 rounded-xl border border-info/40 bg-info/10 px-3 py-2"
+          className="flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-info/40 bg-info/10 px-4 py-3"
         >
           <Landmark className="h-4 w-4 shrink-0 text-info" aria-hidden />
           <p className="mr-1 text-sm font-semibold">Fila do CCA</p>
           {ccaQueue.data?.map((entry) => (
             <span
               key={entry.deal_id}
-              className="rounded-md border border-info/40 bg-background/70 px-2 py-1 text-xs"
+              className="selo-relevo rounded-full border border-info/40 bg-background/70 px-3 py-1 text-xs"
             >
               <strong>{entry.client_name}</strong>
               <span className="ml-1 font-bold tabular-nums text-info">

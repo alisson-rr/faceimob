@@ -150,6 +150,9 @@ export default function AppLayout() {
 
           <div className="gradient-premium flex-1">
             <div className="mx-auto w-full max-w-[1600px] px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
+              {/* `visual-colorido` (03/12/2026): o visual com relevo vale para todas as
+                  telas. Para voltar ao anterior, basta tirar a classe daqui. */}
+              <div className="visual-colorido">
               <div className="animate-fade-in">
                 {/* Suspense aqui, e não só no App: na primeira visita a uma tela o
                     React escondia o app inteiro, menu e cabeçalho, até o chunk
@@ -163,6 +166,7 @@ export default function AppLayout() {
                 >
                   <Outlet />
                 </Suspense>
+              </div>
               </div>
             </div>
           </div>
