@@ -182,7 +182,7 @@ export const CcaBoard = memo(function CcaBoard({
         </div>
         <div id={faixaId} hidden={!indicadoresAbertos} className="pt-2">
           <KpiGrid cols="faixa">
-            <div className="relative flex min-h-[4.75rem] flex-col justify-between border border-info/50 border-t-4 bg-info/10 p-2 text-center">
+            <div className="indicador-relevo relative flex min-h-[4.75rem] flex-col justify-between border border-info/50 border-t-4 bg-info/10 p-2 text-center">
               <p className="text-eyebrow">Esteira Ágil</p>
               <p className="font-display text-xl font-bold tabular-nums">{agile.length}</p>
               <p className="text-xs text-muted-foreground">{agileAges.length ? `Mais antigo: ${elapsedLabel(Math.max(...agileAges))}` : "Sem espera registrada"}</p>
@@ -192,7 +192,7 @@ export const CcaBoard = memo(function CcaBoard({
               // arredondados" (17/09/2026) — é a exceção pedida à escala do app.
               <div
                 key={stage.id}
-                className="relative flex h-[4.75rem] flex-col justify-between overflow-hidden rounded-none border border-border bg-card p-2 text-center"
+                className="indicador-relevo relative flex h-[4.75rem] flex-col justify-between overflow-hidden rounded-none border border-border bg-card p-2 text-center"
               >
                 <span className="absolute inset-x-0 top-0 h-1" style={{ backgroundColor: ccaStageColor(stage.color) }} aria-hidden />
                 <p className="text-eyebrow line-clamp-2 h-8 break-words leading-4" title={stage.name}>{stage.name}</p>
