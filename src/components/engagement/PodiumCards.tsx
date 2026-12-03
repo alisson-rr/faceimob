@@ -74,63 +74,48 @@ export interface PodiumCardsProps {
   tamanho?: "compacto" | "grande";
 }
 
-/** Pílula de metal do pódio do Game (modelo C, 03/12/2026) — classes em index.css. */
+/** Metal do pódio do Game (03/12/2026) — classes em index.css. */
 const METAL_DO_PODIO = ["podio-ouro", "podio-prata", "podio-bronze"];
+/** Altura do degrau de cada colocação: o 1º é o mais alto. */
+const DEGRAU = ["h-24", "h-[4.75rem]", "h-16"];
 
 /**
- * Pódio do Game no modelo C (escolhido em 03/12/2026): o líder num cartão de
- * ouro largo, com a coroa e "Líder do mês"; o 2º e o 3º lado a lado embaixo, em
- * prata e bronze. O DOM segue 1º, 2º, 3º para o leitor de tela. Colocação
- * congelada fora do pódio (5º da casa) volta ao cartão neutro, sem coroa.
+ * Pódio do Game no modelo A, em degraus (escolhido em 03/12/2026): os três lado
+ * a lado, o 1º no meio e mais alto, com a coroa; avatar com anel de metal e o
+ * degrau na cor do metal com a colocação e os pontos. Na tela a ordem é
+ * 2º-1º-3º, mas o DOM segue 1º, 2º, 3º para o leitor de tela. Colocação
+ * congelada fora do pódio (5º da casa) volta ao degrau neutro, sem coroa.
  */
-function PodioLiderDestaque({ entries, className }: { entries: PodiumEntry[]; className?: string }) {
+function PodioEmDegraus({ entries, className }: { entries: PodiumEntry[]; className?: string }) {
   return (
-    <ol className={cn("grid grid-cols-2 gap-3", className)}>
+    <ol className={cn("flex items-end gap-2 sm:gap-4", className)}>
       {entries.slice(0, 3).map((entry, index) => {
         const lugar = entry.place ?? index + 1;
         const metal = METAL_DO_PODIO[lugar - 1];
-        const destaque = index === 0;
+        const lider = lugar === 1;
         return (
-          <li key={entry.id} className={cn("min-w-0", destaque && "col-span-2")}>
-            <div
-              className={cn(
-                "flex h-full min-w-0 rounded-2xl",
-                metal ? cn("podio-metal", metal) : "border border-border bg-card text-card-foreground",
-                destaque ? "items-center gap-4 px-4 py-4" : "flex-col items-center gap-1.5 px-3 py-3 text-center",
-              )}
-            >
-              <Avatar className={cn("shrink-0 ring-2 ring-white/70 shadow-lg", destaque ? "h-16 w-16" : "h-11 w-11")}>
+          <li key={entry.id} className={cn("flex min-w-0 flex-1 flex-col items-center gap-1.5", ORDEM_DO_DEGRAU[index])}>
+            {lider && <Crown aria-hidden className="h-6 w-6 fill-[#f5c518] text-[#f5c518]" />}
+            <span className={cn("rounded-full p-[3px] shadow-lg", metal ?? "bg-border")}>
+              <Avatar className={cn("shrink-0", lider ? "h-16 w-16" : "h-12 w-12")}>
                 <AvatarImage src={entry.avatarUrl || undefined} alt="" />
                 <AvatarFallback className="bg-[#13264f] text-sm font-extrabold text-white">{initials(entry.name)}</AvatarFallback>
               </Avatar>
-              <div className={cn("min-w-0", destaque && "flex-1")}>
-                {destaque && lugar === 1 && (
-                  <p aria-hidden className="flex items-center gap-1 text-xs font-extrabold uppercase tracking-wide">
-                    <Crown className="h-4 w-4 fill-current" /> Líder do mês
-                  </p>
-                )}
-                <p className={cn("break-words font-extrabold leading-tight", destaque ? "line-clamp-2 text-lg" : "line-clamp-2 text-sm")}>
-                  <span className="sr-only">{lugar}º lugar: </span>
-                  {!destaque && <span aria-hidden>{lugar}º · </span>}
-                  {entry.name}
-                </p>
-                {entry.detail && (
-                  <p className={cn("truncate text-xs font-semibold", metal ? "opacity-80" : "text-muted-foreground")}>{entry.detail}</p>
-                )}
-                {!destaque && (
-                  <p className="mt-1 text-lg font-extrabold leading-none tabular-nums">{entry.value ?? `${num(entry.points)} pts`}</p>
-                )}
-              </div>
-              {destaque && (
-                <p className="shrink-0 text-right font-extrabold leading-none tabular-nums">
-                  {entry.value ?? (
-                    <>
-                      <span className="block text-3xl">{num(entry.points)}</span>
-                      <span className="text-xs">pontos</span>
-                    </>
-                  )}
-                </p>
+            </span>
+            <p className="w-full truncate text-center text-xs font-bold sm:text-sm">
+              <span className="sr-only">{lugar}º lugar: </span>
+              {entry.name}
+            </p>
+            {entry.detail && <p className="w-full truncate text-center text-[11px] text-muted-foreground">{entry.detail}</p>}
+            <div
+              className={cn(
+                "flex w-full flex-col items-center justify-center rounded-t-xl rounded-b-md",
+                DEGRAU[lugar - 1] ?? "h-14",
+                metal ? cn("podio-metal", metal) : "border border-border bg-card text-card-foreground",
               )}
+            >
+              <span aria-hidden className="text-2xl font-extrabold leading-none">{lugar}º</span>
+              <span className="text-sm font-extrabold tabular-nums">{entry.value ?? `${num(entry.points)} pts`}</span>
             </div>
           </li>
         );
@@ -139,11 +124,14 @@ function PodioLiderDestaque({ entries, className }: { entries: PodiumEntry[]; cl
   );
 }
 
+/** Ordem VISUAL do pódio em degraus: 2º à esquerda, 1º no meio, 3º à direita. */
+const ORDEM_DO_DEGRAU = ["order-2", "order-1", "order-3"];
+
 export function PodiumCards({ entries, className, tamanho = "compacto" }: PodiumCardsProps) {
   if (!entries.length) return null;
   const grande = tamanho === "grande";
-  // O Game (compacto) usa o modelo C; o ranking de vendas da Dashboard segue o deitado.
-  if (!grande) return <PodioLiderDestaque entries={entries} className={className} />;
+  // O Game (compacto) usa o pódio em degraus; o ranking de vendas da Dashboard segue o deitado.
+  if (!grande) return <PodioEmDegraus entries={entries} className={className} />;
 
   return (
     <ol className={cn(
