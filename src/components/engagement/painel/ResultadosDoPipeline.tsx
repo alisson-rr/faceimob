@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Banknote, Briefcase, FileText, Handshake } from "lucide-react";
 import { dirigidoPor } from "@/lib/diretoria";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
@@ -65,7 +66,7 @@ export function ResultadosDoPipeline({ deals, people, loading, error, onOpen }: 
   }, 0);
   const managers = people.filter((p) => p.id !== ownId && dirigidoPor(p, ownId) && p.roles.includes("manager"));
   const scopeName = isAdmin ? "Empresa" : director ? "Sua diretoria" : manager ? "Sua equipe" : "Seus resultados";
-  return <section className="space-y-2 rounded-xl border border-primary/30 bg-primary/5 p-3" aria-label="Resultados e propostas">
+  return <section data-cartao className="space-y-3 rounded-2xl border border-border bg-card p-4" aria-label="Resultados e propostas">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div><h3 className="font-display font-bold">{scopeName}</h3>
         <p className="text-xs text-muted-foreground">Mês vigente · {monthLabel}</p></div>
@@ -80,20 +81,23 @@ export function ResultadosDoPipeline({ deals, people, loading, error, onOpen }: 
       : loading || scored.isPending ? <p role="status" className="text-sm text-muted-foreground">Carregando resultados do mês…</p>
       : <>
         {/* Blocos baixos (03/10/2026): os KpiCards grandes faziam o Painel rolar. */}
-        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {([
-            ["Negócios", num(scoped.length), false],
-            ["Propostas em andamento", num(proposals.length), false],
-            ["Vendas", num(sales.length), false],
-            [isAdmin || director || manager ? "VGV vendido" : "Seu VGV vendido", brl(vgv), true],
-          ] as const).map(([rotulo, valor, destaque]) => (
-            <div key={rotulo} className={`rounded-lg border bg-card px-3 py-2 ${destaque ? "border-gold/50" : "border-border"}`}>
-              <dt className="text-eyebrow">{rotulo}</dt>
-              <dd className={`text-lg font-bold tabular-nums ${destaque ? "text-gold" : ""}`}>{valor}</dd>
+            ["Negócios", num(scoped.length), false, Briefcase, "icone-azul"],
+            ["Propostas em andamento", num(proposals.length), false, FileText, "icone-roxo"],
+            ["Vendas", num(sales.length), false, Handshake, "icone-verde"],
+            [isAdmin || director || manager ? "VGV vendido" : "Seu VGV vendido", brl(vgv), true, Banknote, "icone-dourado"],
+          ] as const).map(([rotulo, valor, destaque, Icone, cor]) => (
+            <div key={rotulo} data-cartao className={`flex items-center gap-3 rounded-xl border bg-card px-3 py-2.5 ${destaque ? "border-gold/50" : "border-border"}`}>
+              <span aria-hidden className={`icone-relevo icone-relevo-sm ${cor}`}><Icone className="h-5 w-5" /></span>
+              <div className="min-w-0">
+                <dt className="text-eyebrow">{rotulo}</dt>
+                <dd className={`text-lg font-bold tabular-nums ${destaque ? "text-gold" : ""}`}>{valor}</dd>
+              </div>
             </div>
           ))}
         </dl>
-        <details className="rounded-lg border border-border bg-card px-3 py-2">
+        <details className="rounded-xl border border-border bg-card px-3 py-2">
           <summary className="cursor-pointer text-sm font-semibold">Suas propostas que pontuaram ({proposals.length})</summary>
           <div className="mt-2 max-h-64 space-y-2 overflow-y-auto">
             {proposals.slice(0, limit).map((d) => <button type="button" key={d.id} onClick={() => onOpen(d)}
