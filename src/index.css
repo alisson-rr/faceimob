@@ -367,13 +367,14 @@
     border-color: hsl(214 40% 85%);
     box-shadow: 0 10px 22px rgb(20 50 110 / 0.12), 0 2px 0 rgb(20 50 110 / 0.06), inset 0 2px 0 rgb(255 255 255 / 0.9);
   }
-  /* Controles (seletores e botões de contorno) com relevo de botão. */
-  .visual-colorido :is(button[role="combobox"], button.border-input, a.border-input) {
+  /* Controles (seletores e botões de contorno) com relevo de botão. Seletor com
+     cor própria no style (o Status 2 da lista) fica de fora: a cor identifica o status. */
+  .visual-colorido :is(button[role="combobox"], button.border-input, a.border-input):not([style*="background"]) {
     background-image: linear-gradient(160deg, hsl(218 50% 32% / 0.75), hsl(222 58% 18% / 0.85));
     border-color: hsl(215 60% 75% / 0.28);
     box-shadow: 0 8px 18px rgb(2 8 24 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 -3px 6px rgb(0 0 0 / 0.28);
   }
-  .light .visual-colorido :is(button[role="combobox"], button.border-input, a.border-input) {
+  .light .visual-colorido :is(button[role="combobox"], button.border-input, a.border-input):not([style*="background"]) {
     background-image: linear-gradient(160deg, #ffffff, hsl(214 60% 95%));
     box-shadow: 0 6px 14px rgb(20 50 110 / 0.12), inset 0 1px 0 #fff;
   }
