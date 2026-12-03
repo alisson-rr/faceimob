@@ -28,7 +28,7 @@ export function KanbanColumnHeader({ as: Heading = "h3", name, color, total, cou
   noun: string;
 }) {
   return (
-    <div className={`${SETA} relative py-2 pl-4 pr-5`} style={{ backgroundColor: color, color: textOn(color) }}>
+    <div className={`${SETA} seta-relevo relative py-2 pl-4 pr-5`} style={{ backgroundColor: color, color: textOn(color) }}>
       <Heading className="truncate text-xs font-bold" title={name}>{name}</Heading>
       <p className="truncate text-xs tabular-nums">
         {brl(total)} · {num(count)}

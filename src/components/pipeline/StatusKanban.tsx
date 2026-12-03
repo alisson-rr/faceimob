@@ -203,7 +203,7 @@ export function StatusKanban({
                   {recusa}
                 </p>
               )}
-              <div className="max-h-[calc(100vh-420px)] min-h-[180px] flex-1 space-y-2 overflow-y-auto rounded-b-2xl bg-muted/50 p-2">
+              <div className="coluna-relevo max-h-[calc(100vh-420px)] min-h-[180px] flex-1 space-y-2 overflow-y-auto rounded-b-2xl bg-muted/50 p-2">
                 {coluna.deals.map((deal) => (
                   <DealCard
                     key={deal.id}

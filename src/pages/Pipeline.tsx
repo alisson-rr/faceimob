@@ -387,7 +387,8 @@ export default function Pipeline() {
     setFiltrosEscolhidos((previous) => ({ ...(previous ?? filters), ...patch }));
 
   return (
-    <div className="space-y-6">
+    // Visual colorido (03/12/2026): painéis, colunas e controles com relevo.
+    <div className="visual-colorido space-y-6">
       {roles.includes("partner") ? <DirectorPipelineCards people={people} deals={deals}
         selected={filters.directorId} onPanel={painel.abrir}
         loading={peopleQuery.isPending || dealsQuery.isPending} error={peopleQuery.isError || dealsQuery.isError}
