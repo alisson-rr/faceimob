@@ -484,21 +484,6 @@
   .selo-relevo {
     box-shadow: 0 3px 8px rgb(0 0 0 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.18), inset 0 -2px 4px rgb(0 0 0 / 0.18);
   }
-  /* Itens do menu com relevo; o ativo vira botão azul em 3D. */
-  .menu-item-relevo {
-    background: linear-gradient(160deg, hsl(218 45% 30% / 0.35), hsl(222 50% 14% / 0.35));
-    box-shadow: 0 4px 10px rgb(2 8 24 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.06);
-  }
-  .menu-item-relevo[data-active="true"] {
-    background: linear-gradient(135deg, #2a6fe6 0%, #1c56c8 100%);
-    color: #fff;
-    box-shadow: 0 4px 10px rgb(10 30 80 / 0.45), 0 2px 0 #123f9e,
-      inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 -2px 4px rgb(10 40 120 / 0.35);
-  }
-  .light .menu-item-relevo:not([data-active="true"]) {
-    background: transparent;
-    box-shadow: none;
-  }
 }
 
 @layer utilities {
@@ -898,4 +883,125 @@ html:not(.light) .tema-aco .rounded-2xl.border {
 html:not(.light) .tema-aco .border-primary,
 html:not(.light) .tema-aco [data-destaque] {
   box-shadow: 0 0 0 1px hsl(217 92% 68% / 0.3), 0 0 28px hsl(217 92% 68% / 0.22);
+}
+
+/* =============================================================================
+   Menu de vidro com pílula deslizante (05/12/2026, prévia aprovada pelo cliente).
+   Fora de @layer de propósito: precisa vencer as utilidades do primitivo
+   `ui/sidebar` (inclusive as `!size-8`/`!p-2` do modo recolhido).
+   ============================================================================= */
+.menu-vidro [data-sidebar="sidebar"] {
+  background: radial-gradient(420px 320px at 0% 0%, rgb(29 95 224 / 0.38), transparent 65%), hsl(var(--sidebar-background));
+}
+/* Recolhido, o trilho fica sem fundo nem borda atrás (o vidro some junto). */
+.menu-vidro { border-width: 0; }
+.group[data-state="collapsed"] .menu-vidro [data-sidebar="sidebar"] { background: transparent; }
+.vidro-painel {
+  margin: 8px; height: calc(100% - 16px); padding: 12px 10px;
+  display: flex; flex-direction: column; gap: 10px;
+  border-radius: 24px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.035));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  font-family: Urbanist, system-ui, sans-serif;
+  animation: vidro-entra 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: padding 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), margin 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.28s, border-color 0.28s, box-shadow 0.28s;
+}
+@keyframes vidro-entra { from { opacity: 0; transform: translateX(26px); } }
+.vidro-cab { display: flex; align-items: center; gap: 10px; }
+.vidro-logo {
+  width: 34px; height: 34px; flex: none; border-radius: 9999px; display: grid; place-items: center;
+  background: linear-gradient(135deg, #3d7bf0, #1d5fe0); box-shadow: 0 4px 12px rgba(29, 95, 224, 0.5);
+}
+.vidro-titulo { font: 800 14px/1.15 Montserrat, system-ui, sans-serif; color: hsl(var(--sidebar-foreground)); }
+.vidro-subtitulo { font-size: 12px; color: hsl(var(--sidebar-muted-foreground)); }
+.vidro-redondo {
+  width: 30px; height: 30px; flex: none; border-radius: 9999px; display: grid; place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.07);
+  color: hsl(var(--sidebar-foreground)); cursor: pointer; transition: transform 0.2s, background 0.2s;
+}
+.vidro-redondo:hover { transform: scale(1.06); background: rgba(255, 255, 255, 0.16); }
+.vidro-redondo:focus-visible, .vidro-busca:focus-within, .vidro-secao-link:focus-visible { outline: 2px solid #f5c518; outline-offset: 2px; }
+.vidro-redondo[aria-pressed="true"] { background: #f5c518; color: #1d1406; }
+.vidro-sair { color: hsl(var(--sidebar-destructive)); }
+.vidro-recolher svg { transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.vidro-busca {
+  height: 34px; border-radius: 12px; background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex; align-items: center; gap: 8px; padding: 0 8px 0 10px; color: hsl(var(--sidebar-muted-foreground));
+}
+.vidro-busca input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: hsl(var(--sidebar-foreground)); font: 600 12.5px Urbanist, sans-serif; }
+.vidro-busca input::placeholder { color: hsl(var(--sidebar-muted-foreground)); }
+.vidro-busca kbd { font: 700 11px Urbanist, sans-serif; text-transform: uppercase; letter-spacing: 0.1em; padding: 2px 6px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.22); white-space: nowrap; }
+.vidro-rolagem { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; margin: 0 -4px; padding: 2px 4px; display: flex; flex-direction: column; gap: 12px; scrollbar-width: none; }
+.vidro-rolagem::-webkit-scrollbar { display: none; }
+
+/* Itens e a pílula */
+.vidro-lista { position: relative; gap: 2px; }
+.vidro-lista > li { position: relative; z-index: 1; }
+.vidro-pilula {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 0; height: 36px; border-radius: 12px; opacity: 0;
+  background: #e9ecea; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); pointer-events: none;
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s, width 0.28s, height 0.28s, border-radius 0.28s;
+}
+.vidro-painel .vidro-lista [data-sidebar="menu-button"].item-vidro {
+  height: 36px; border-radius: 12px; gap: 10px; padding: 0 10px; background: transparent; box-shadow: none;
+  font: 700 12.5px Urbanist, system-ui, sans-serif; color: hsl(var(--sidebar-foreground)); transition: color 0.2s;
+}
+.vidro-painel .vidro-lista [data-sidebar="menu-button"].item-vidro:hover { background: transparent; }
+.vidro-painel .vidro-lista [data-sidebar="menu-button"].item-vidro svg { width: 16px; height: 16px; }
+.vidro-painel .vidro-lista [data-sobre] [data-sidebar="menu-button"].item-vidro { color: #0b1530; }
+
+/* Seção secundária com bolinhas */
+.vidro-secao-topo { display: flex; align-items: center; gap: 8px; padding: 0 4px 4px; }
+.vidro-secao-titulo {
+  flex: 1; display: flex; align-items: center; gap: 8px; white-space: nowrap;
+  font: 800 11px Montserrat, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: hsl(var(--sidebar-muted-foreground));
+}
+.vidro-secao-titulo::before, .vidro-secao-traco { content: ""; width: 14px; height: 2px; border-radius: 2px; background: #f5c518; flex: none; }
+.vidro-secao-traco { display: block; margin: 0 auto; }
+.vidro-secao-link { font: 700 12px Urbanist, sans-serif; color: #f5c518; text-decoration: none; border-radius: 4px; }
+.vidro-sublista { gap: 1px; }
+.vidro-painel .vidro-sublista [data-sidebar="menu-button"].sub-vidro {
+  height: 30px; gap: 10px; padding: 0 10px; border-radius: 10px; background: transparent;
+  font: 600 12px Urbanist, system-ui, sans-serif; color: hsl(var(--sidebar-foreground)); transition: background 0.2s;
+}
+.vidro-painel .vidro-sublista [data-sidebar="menu-button"].sub-vidro:hover { background: rgba(255, 255, 255, 0.07); }
+.vidro-painel .vidro-sublista [data-sidebar="menu-button"].sub-vidro[data-active="true"] { background: rgba(255, 255, 255, 0.1); font-weight: 800; }
+.ponto-vidro { width: 8px; height: 8px; flex: none; border-radius: 9999px; background: currentColor; box-shadow: 0 0 8px currentColor; }
+.vidro-vazio { padding: 8px; font-size: 12px; color: hsl(var(--sidebar-muted-foreground)); }
+
+/* Ações e rodapé */
+.vidro-acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.vidro-rodape { display: flex; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.1); }
+.vidro-avatar { position: relative; flex: none; }
+.vidro-online { position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; border-radius: 9999px; background: #3bd17a; border: 2px solid hsl(var(--sidebar-background)); }
+
+/* Recolhido: trilho de 42px, só ícones redondos, sem o vidro atrás. */
+.vidro-painel[data-recolhido] {
+  margin: 8px 3px; padding: 12px 0; align-items: center; gap: 12px;
+  background: none; border-color: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.vidro-painel[data-recolhido] .vidro-cab { flex-direction: column; gap: 8px; }
+.vidro-painel[data-recolhido] .vidro-recolher svg { transform: rotate(180deg); }
+.vidro-painel[data-recolhido] .vidro-rolagem { width: 42px; margin: 0; padding: 2px 0; align-items: center; }
+.vidro-painel[data-recolhido] .vidro-lista,
+.vidro-painel[data-recolhido] .vidro-sublista { align-items: center; gap: 6px; }
+.vidro-painel[data-recolhido] .vidro-pilula { left: calc(50% - 15px); right: auto; width: 30px; height: 30px; border-radius: 9999px; }
+.vidro-painel[data-recolhido] .vidro-lista [data-sidebar="menu-button"].item-vidro {
+  width: 30px !important; height: 30px !important; padding: 0 !important; justify-content: center; border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.vidro-painel[data-recolhido] .vidro-lista [data-sobre] [data-sidebar="menu-button"].item-vidro { background: transparent; border-color: transparent; }
+.vidro-painel[data-recolhido] .vidro-sublista [data-sidebar="menu-button"].sub-vidro {
+  width: 30px !important; height: 22px !important; padding: 0 !important; justify-content: center;
+}
+.vidro-painel[data-recolhido] .vidro-secao-topo { justify-content: center; padding: 0 0 4px; }
+.vidro-painel[data-recolhido] .vidro-acoes { flex-direction: column; flex-wrap: nowrap; }
+.vidro-painel[data-recolhido] .vidro-rodape { border-top: 0; padding-top: 2px; justify-content: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .vidro-painel, .vidro-redondo, .vidro-recolher svg { animation: none; transition: background 0.2s, color 0.2s; }
+  .vidro-redondo:hover { transform: none; }
+  .vidro-pilula { transition: opacity 0.2s; }
 }

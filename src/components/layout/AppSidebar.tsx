@@ -1,15 +1,20 @@
-import { ArrowDown, ArrowUp, Check, Globe, ListOrdered, LogOut, Moon, Sun } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronLeft, Globe, ListOrdered, LogOut, Moon, Search, Sun } from "lucide-react";
+import "@fontsource/montserrat/latin-700.css";
+import "@fontsource/montserrat/latin-800.css";
+import "@fontsource/urbanist/latin-600.css";
+import "@fontsource/urbanist/latin-700.css";
+import "@fontsource/urbanist/latin-800.css";
 import { permissionForPath } from "@/lib/routePermissions";
 import { NavLink } from "@/components/NavLink";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
-  Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent,
-  SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem,
-  SidebarFooter, useSidebar,
+  Sidebar, SidebarContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar,
 } from "@/components/ui/sidebar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { roleLabels } from "@/lib/roleLabels";
 import { Logo } from "@/components/shared/Logo";
 import { useTheme } from "@/hooks/useTheme";
-import { memo, useCallback, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { SITE_PUBLICO } from "@/integrations/supabase/central";
@@ -50,7 +55,7 @@ const ItemDoMenu = memo(function ItemDoMenu({ item, active, collapsed, onEscolhe
     );
   }
   return (
-    <SidebarMenuItem>
+    <SidebarMenuItem data-item-vidro>
       {/* Item ativo (12/09/2026): pílula escura com borda fina e ícone
           em âmbar, sem brilho — era pílula azul cheia com halo azul.
           A borda é `inset` em `box-shadow` para não mexer 1 px no
@@ -61,7 +66,7 @@ const ItemDoMenu = memo(function ItemDoMenu({ item, active, collapsed, onEscolhe
         asChild
         isActive={active}
         tooltip={item.title}
-        className="menu-item-relevo"
+        className="item-vidro"
       >
         <NavLink to={item.url} end onClick={onEscolher}>
           <item.icon className="h-4 w-4" />
@@ -78,13 +83,38 @@ const ItemDoMenu = memo(function ItemDoMenu({ item, active, collapsed, onEscolhe
   );
 });
 
+/** Cores das bolinhas da lista secundária (ID Faceimob), em rodízio. */
+const CORES_DA_LISTA = ["#9ED9B4", "#F5C518", "#8FB4FF", "#FF8A8A", "#C7A6FF", "#5AD1E6"];
+
+const SubItemDoMenu = memo(function SubItemDoMenu({ item, active, collapsed, cor, onEscolher }: {
+  item: NavItem; active: boolean; collapsed: boolean; cor: string; onEscolher: () => void;
+}) {
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton asChild isActive={active} tooltip={item.title} className="sub-vidro">
+        <NavLink to={item.url} end onClick={onEscolher}>
+          <span aria-hidden className="ponto-vidro" style={{ color: cor }} />
+          <span className={cn("min-w-0 flex-1 truncate", collapsed && "sr-only")}>{item.title}</span>
+        </NavLink>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  );
+});
+
+/** Busca sem acento e sem caixa: "configuracoes" acha "Configurações". */
+const semAcento = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
 export function AppSidebar() {
-  const { state, setOpen, isMobile, setOpenMobile } = useSidebar();
+  const { state, setOpen, isMobile, setOpenMobile, toggleSidebar } = useSidebar();
   const collapsed = state === "collapsed";
   const location = useLocation();
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
-  const { can, signOut, isAdmin } = useAuth();
+  const { can, signOut, isAdmin, profile, role } = useAuth();
+  const [busca, setBusca] = useState("");
+  const buscaRef = useRef<HTMLInputElement>(null);
+  const listaRef = useRef<HTMLUListElement>(null);
+  const pilulaRef = useRef<HTMLSpanElement>(null);
   const ordem = useOrdemDoMenu();
   const salvarOrdem = useSalvarOrdemDoMenu();
   const [organizando, setOrganizando] = useState(false);
@@ -154,6 +184,12 @@ export function AppSidebar() {
     ...group,
     items: ordenarPelaLista(NAV_ITEMS.filter((item) => item.group === group.id && visible(item)), ordemSalva),
   })).filter((group) => group.items.length > 0);
+  const termo = semAcento(busca.trim());
+  const filtrados = termo
+    ? groups.map((g) => ({ ...g, items: g.items.filter((i) => semAcento(i.title).includes(termo)) })).filter((g) => g.items.length > 0)
+    : groups;
+  const principal = filtrados.find((g) => g.id === "principal");
+  const secundarios = filtrados.filter((g) => g.id !== "principal");
 
   // Sobe ou desce dentro do grupo e grava a ordem inteira (o admin vê todos os itens).
   const mover = (url: string, sentido: -1 | 1) => {
@@ -167,97 +203,194 @@ export function AppSidebar() {
   };
   const organizar = isAdmin && organizando && !collapsed;
 
+  /**
+   * Pílula que desliza (menu de vidro, 05/12/2026): um elemento só, atrás dos
+   * itens, movido por `transform` direto no DOM — sem estado, para não
+   * re-renderizar os itens `memo` a cada passada do mouse. O item sob a
+   * pílula ganha `data-sobre` e troca a cor do texto pelo CSS.
+   */
+  const levarPilula = useCallback((alvo: HTMLElement | null | undefined) => {
+    const lista = listaRef.current;
+    const pilula = pilulaRef.current;
+    if (!lista || !pilula) return;
+    lista.querySelectorAll("[data-sobre]").forEach((el) => el.removeAttribute("data-sobre"));
+    if (!alvo) {
+      pilula.style.opacity = "0";
+      return;
+    }
+    const meio = (alvo.offsetHeight - pilula.offsetHeight) / 2;
+    pilula.style.opacity = "1";
+    pilula.style.transform = `translateY(${alvo.offsetTop + meio}px)`;
+    alvo.setAttribute("data-sobre", "");
+  }, []);
+  const itemAtivo = useCallback(
+    () => listaRef.current?.querySelector<HTMLElement>('a[aria-current="page"]')?.closest<HTMLElement>("[data-item-vidro]"),
+    [],
+  );
+  const voltarAoAtivo = useCallback(() => levarPilula(itemAtivo()), [levarPilula, itemAtivo]);
+  const itemDoEvento = (e: { target: EventTarget }) => (e.target as HTMLElement).closest<HTMLElement>("[data-item-vidro]");
+
+  // Rota, recolher/abrir, busca e ordem mudam a posição do item ativo. O
+  // segundo disparo espera a animação de largura do painel terminar.
+  const chaveDaLista = principal?.items.map((i) => i.url).join("|") ?? "";
+  useEffect(() => {
+    const quadro = requestAnimationFrame(voltarAoAtivo);
+    const depois = setTimeout(voltarAoAtivo, ANIMACAO_DO_PAINEL_MS);
+    return () => { cancelAnimationFrame(quadro); clearTimeout(depois); };
+  }, [location.pathname, collapsed, chaveDaLista, organizar, voltarAoAtivo]);
+
+  // Ctrl K abre o menu (se recolhido) e põe o foco na busca.
+  useEffect(() => {
+    const atalho = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "k") return;
+      e.preventDefault();
+      if (isMobile) setOpenMobile(true);
+      else setOpen(true);
+      setTimeout(() => buscaRef.current?.focus(), ANIMACAO_DO_PAINEL_MS / 2);
+    };
+    window.addEventListener("keydown", atalho);
+    return () => window.removeEventListener("keydown", atalho);
+  }, [isMobile, setOpen, setOpenMobile]);
+
+  const nome = profile?.name ?? "";
+  const iniciais = nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("") || "?";
+  const recolhidoNaTela = collapsed && !isMobile;
+
   return (
-    <Sidebar collapsible="icon" overlay={sobreposto} onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave}>
-      <SidebarContent className="gap-0">
-        {/* Qual arquivo de logo vale em cada tema e decidido em
-            `@/components/shared/Logo` — inclusive o asset que ainda falta. */}
-        <div className="flex h-16 items-center justify-center px-4">
-          {!collapsed ? <Logo className="h-9" /> : <Logo variant="symbol" className="h-8 w-8" />}
-        </div>
-        <div className="mx-3 h-px bg-sidebar-border" />
+    <Sidebar collapsible="icon" overlay={sobreposto} onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave} className="menu-vidro">
+      <SidebarContent className="gap-0 overflow-visible">
+        <div className="vidro-painel" data-recolhido={recolhidoNaTela || undefined}>
+          {/* Qual arquivo de logo vale em cada tema e decidido em
+              `@/components/shared/Logo` — inclusive o asset que ainda falta. */}
+          <div className="vidro-cab">
+            <span className="vidro-logo"><Logo variant="symbol" className="h-5 w-5" /></span>
+            <div className={cn("min-w-0 flex-1 leading-tight", recolhidoNaTela && "sr-only")}>
+              <p className="vidro-titulo">Faceimob</p>
+              <p className="vidro-subtitulo">CRM imobiliário</p>
+            </div>
+            {!isMobile && (
+              <button type="button" className="vidro-redondo vidro-recolher" onClick={toggleSidebar}
+                aria-label={collapsed ? "Abrir menu" : "Recolher menu"} title={collapsed ? "Abrir menu" : "Recolher menu"}>
+                <ChevronLeft className="h-4 w-4" aria-hidden />
+              </button>
+            )}
+          </div>
 
-        {/* O rótulo do grupo era só pintura: `SidebarGroup` é uma `div` sem papel
-            nem nome, então quem usa leitor de tela ouvia uma lista corrida de
-            links, sem saber onde termina o menu de trabalho e começa o de
-            configuração. `role="group"` + `aria-labelledby` amarram os dois —
-            e é o que permite a um teste cobrar "o corretor vê o grupo
-            Configurações com um item só". */}
-        {groups.map((group) => (
-          <SidebarGroup key={group.id} role="group" aria-labelledby={`nav-grupo-${group.id}`}>
-            <SidebarGroupLabel id={`nav-grupo-${group.id}`}>{group.label}</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {group.items.map((item, i) => (
-                  <ItemDoMenu
-                    key={item.url} item={item} active={isActive(item.url)} collapsed={collapsed}
-                    onEscolher={fecharAoEscolher}
-                    onMover={organizar ? mover : undefined}
-                    primeiro={i === 0} ultimo={i === group.items.length - 1}
-                  />
-                ))}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        ))}
-        {!collapsed && (
-          <svg viewBox="0 0 260 120" preserveAspectRatio="none" aria-hidden className="pointer-events-none mt-auto h-24 w-full shrink-0">
-            <path d="M0 120 L0 80 C70 66 150 40 260 6 L260 120 Z" fill="#163A82" opacity="0.5" />
-            <path d="M0 120 L0 98 C80 84 160 62 260 30 L260 120 Z" fill="#1D5FE0" opacity="0.4" />
-            <path d="M0 102 C70 92 120 86 175 70 L175 78 C120 96 70 104 0 114 Z" fill="#F5C518" />
-          </svg>
-        )}
-      </SidebarContent>
+          {recolhidoNaTela ? (
+            <button type="button" className="vidro-redondo" onClick={() => { setOpen(true); setTimeout(() => buscaRef.current?.focus(), ANIMACAO_DO_PAINEL_MS / 2); }}
+              aria-label="Buscar no menu (Ctrl K)" title="Buscar (Ctrl K)">
+              <Search className="h-4 w-4" aria-hidden />
+            </button>
+          ) : (
+            <label className="vidro-busca">
+              <Search className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              <input ref={buscaRef} value={busca} onChange={(e) => setBusca(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Escape") setBusca(""); }}
+                placeholder="Buscar no menu" aria-label="Buscar no menu" />
+              <kbd>Ctrl K</kbd>
+            </label>
+          )}
 
-      <SidebarFooter>
-        <SidebarMenu>
-          {/* Atalho para o painel do site (decisão de 05/10/2026): o site já usa
-              o banco e os logins do CRM, então o painel dele continua lá, em vez
-              de ser refeito tela a tela aqui. Só admin e sócio gravam por lá. */}
-          {isAdmin && !collapsed && (
-            <SidebarMenuItem>
-              <SidebarMenuButton onClick={() => setOrganizando((v) => !v)} aria-pressed={organizando}>
+          <div className="vidro-rolagem">
+            {/* `role="group"` + `aria-labelledby`: o leitor de tela sabe onde
+                termina o menu de trabalho e começa o de configuração. */}
+            {principal && (
+              <div role="group" aria-labelledby="nav-grupo-principal">
+                <p id="nav-grupo-principal" className="sr-only">{principal.label}</p>
+                <SidebarMenu
+                  ref={listaRef}
+                  className="vidro-lista"
+                  onMouseOver={(e) => { if (!organizar) levarPilula(itemDoEvento(e)); }}
+                  onMouseLeave={voltarAoAtivo}
+                  onFocus={(e) => { if (!organizar) levarPilula(itemDoEvento(e)); }}
+                  onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) voltarAoAtivo(); }}
+                >
+                  {!organizar && <span ref={pilulaRef} aria-hidden className="vidro-pilula" />}
+                  {principal.items.map((item, i) => (
+                    <ItemDoMenu
+                      key={item.url} item={item} active={isActive(item.url)} collapsed={collapsed}
+                      onEscolher={fecharAoEscolher}
+                      onMover={organizar ? mover : undefined}
+                      primeiro={i === 0} ultimo={i === principal.items.length - 1}
+                    />
+                  ))}
+                </SidebarMenu>
+              </div>
+            )}
+
+            {secundarios.map((group) => (
+              <div key={group.id} role="group" aria-labelledby={`nav-grupo-${group.id}`} className="vidro-secao">
+                <div className="vidro-secao-topo">
+                  <p id={`nav-grupo-${group.id}`} className={cn("vidro-secao-titulo", recolhidoNaTela && "sr-only")}>{group.label}</p>
+                  {recolhidoNaTela && <span aria-hidden className="vidro-secao-traco" />}
+                  {!recolhidoNaTela && !organizar && group.items[0] && (
+                    <NavLink to={group.items[0].url} end onClick={fecharAoEscolher} className="vidro-secao-link">Todos</NavLink>
+                  )}
+                </div>
+                <SidebarMenu className="vidro-sublista">
+                  {group.items.map((item, i) => organizar ? (
+                    <ItemDoMenu
+                      key={item.url} item={item} active={isActive(item.url)} collapsed={collapsed}
+                      onEscolher={fecharAoEscolher} onMover={mover}
+                      primeiro={i === 0} ultimo={i === group.items.length - 1}
+                    />
+                  ) : (
+                    <SubItemDoMenu
+                      key={item.url} item={item} active={isActive(item.url)} collapsed={collapsed}
+                      cor={CORES_DA_LISTA[i % CORES_DA_LISTA.length]} onEscolher={fecharAoEscolher}
+                    />
+                  ))}
+                </SidebarMenu>
+              </div>
+            ))}
+
+            {termo && filtrados.length === 0 && (
+              <p className="vidro-vazio" role="status">Nada no menu com “{busca.trim()}”.</p>
+            )}
+          </div>
+
+          {/* Ações de antes, agora em botões redondos. O texto continua no
+              `aria-label` e no `title`. "Admin do site": atalho para o painel do
+              site (05/10/2026), que usa o banco e os logins do CRM. */}
+          <div className="vidro-acoes">
+            {isAdmin && !collapsed && (
+              <button type="button" className="vidro-redondo" onClick={() => setOrganizando((v) => !v)} aria-pressed={organizando}
+                aria-label={organizando ? "Concluir ordem do menu" : "Organizar menu"} title={organizando ? "Concluir ordem do menu" : "Organizar menu"}>
                 {organizando ? <Check className="h-4 w-4" aria-hidden /> : <ListOrdered className="h-4 w-4" aria-hidden />}
-                <span>{organizando ? "Concluir ordem do menu" : "Organizar menu"}</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          )}
-          {isAdmin && (
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="Admin do site">
-                <a href={`${SITE_PUBLICO}/admin`} target="_blank" rel="noopener noreferrer" onClick={fecharAoEscolher}>
-                  <Globe className="h-4 w-4" aria-hidden />
-                  {!collapsed && <span>Admin do site</span>}
-                </a>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          )}
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              onClick={toggleTheme}
-              aria-label={isLight ? "Mudar para o tema escuro" : "Mudar para o tema claro"}
-              tooltip={isLight ? "Tema escuro" : "Tema claro"}
-            >
-              {isLight ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
-              {!collapsed && <span>{isLight ? "Tema escuro" : "Tema claro"}</span>}
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              className="text-sidebar-destructive hover:text-sidebar-destructive"
-              onClick={async () => {
-                await signOut();
-                navigate("/login");
-              }}
-              aria-label="Sair da conta"
-              tooltip="Sair"
-            >
-              <LogOut className="h-4 w-4" />
-              {!collapsed && <span>Sair</span>}
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarFooter>
+              </button>
+            )}
+            {isAdmin && (
+              <a className="vidro-redondo" href={`${SITE_PUBLICO}/admin`} target="_blank" rel="noopener noreferrer" onClick={fecharAoEscolher}
+                aria-label="Admin do site" title="Admin do site">
+                <Globe className="h-4 w-4" aria-hidden />
+              </a>
+            )}
+            <button type="button" className="vidro-redondo" onClick={toggleTheme}
+              aria-label={isLight ? "Mudar para o tema escuro" : "Mudar para o tema claro"} title={isLight ? "Tema escuro" : "Tema claro"}>
+              {isLight ? <Moon className="h-4 w-4" aria-hidden /> : <Sun className="h-4 w-4" aria-hidden />}
+            </button>
+            <button type="button" className="vidro-redondo vidro-sair"
+              onClick={async () => { await signOut(); navigate("/login"); }}
+              aria-label="Sair da conta" title="Sair">
+              <LogOut className="h-4 w-4" aria-hidden />
+            </button>
+          </div>
+
+          <div className="vidro-rodape">
+            <span className="vidro-avatar">
+              <Avatar className="h-8 w-8">
+                <AvatarImage src={profile?.avatar_url || undefined} alt="" />
+                <AvatarFallback className="bg-gradient-to-br from-[#3d7bf0] to-[#163A82] text-xs font-extrabold text-white">{iniciais}</AvatarFallback>
+              </Avatar>
+              <span aria-hidden className="vidro-online" />
+            </span>
+            <div className={cn("min-w-0 flex-1 leading-tight", recolhidoNaTela && "sr-only")}>
+              <p className="vidro-titulo truncate text-xs">{nome || "Sem nome"}</p>
+              <p className="vidro-subtitulo">{roleLabels[role] ?? role}</p>
+            </div>
+          </div>
+        </div>
+      </SidebarContent>
     </Sidebar>
   );
 }

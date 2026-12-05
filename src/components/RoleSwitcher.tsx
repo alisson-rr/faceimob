@@ -1,20 +1,11 @@
 import { useAuth, type AppRole } from "@/contexts/AuthContext";
+import { roleLabels } from "@/lib/roleLabels";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { Shield, Eye } from "lucide-react";
 
-const roleLabels: Record<AppRole, string> = {
-  admin: 'Administrador',
-  partner: 'Sócio',
-  director: 'Diretor',
-  manager: 'Gerente',
-  broker: 'Corretor',
-  cca: 'CCA',
-  sdr: 'SDR',
-  marketing: 'Marketing',
-};
 
 const roleColors: Record<AppRole, string> = {
   admin: 'text-destructive',
