@@ -1000,8 +1000,37 @@ html:not(.light) .tema-aco [data-destaque] {
 .vidro-painel[data-recolhido] .vidro-acoes { flex-direction: column; flex-wrap: nowrap; }
 .vidro-painel[data-recolhido] .vidro-rodape { border-top: 0; padding-top: 2px; justify-content: center; }
 
+/* Fila em movimento (admin e sócio) */
+.vidro-status { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 16px; background: rgba(0, 0, 0, 0.22); border: 1px solid rgba(255, 255, 255, 0.08); }
+.vidro-anel { width: 30px; height: 30px; flex: none; }
+.vidro-anel-gira { animation: vidro-gira 1.4s linear infinite; }
+@keyframes vidro-gira { to { transform: rotate(360deg); } }
+.vidro-acao {
+  flex: none; width: 30px; height: 30px; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center;
+  background: #f5c518; color: #1d1406; font: 800 12px Urbanist, sans-serif; text-decoration: none; white-space: nowrap;
+  transition: transform 0.2s, filter 0.2s;
+}
+.vidro-acao:hover { transform: scale(1.06); filter: brightness(1.08); }
+.vidro-acao:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.vidro-painel[data-recolhido] .vidro-status { padding: 0; background: none; border: 0; justify-content: center; }
+
+/* Tema claro, recolhido: o trilho fica sobre a página branca, então os ícones
+   ganham o azul da marca (eram brancos e sumiam). */
+.light .vidro-painel[data-recolhido] .vidro-redondo,
+.light .vidro-painel[data-recolhido] .vidro-lista [data-sidebar="menu-button"].item-vidro {
+  color: hsl(213 67% 40%); background: hsl(213 67% 40% / 0.08); border-color: hsl(213 67% 40% / 0.22);
+}
+.light .vidro-painel[data-recolhido] .vidro-pilula { background: hsl(213 67% 40%); box-shadow: 0 6px 14px hsl(213 67% 40% / 0.35); }
+.light .vidro-painel[data-recolhido] .vidro-lista [data-sobre] [data-sidebar="menu-button"].item-vidro { color: #fff; background: transparent; border-color: transparent; }
+.light .vidro-painel[data-recolhido] .vidro-sair { color: hsl(var(--destructive)); }
+.light .vidro-painel[data-recolhido] .vidro-secao-traco { background: hsl(42 95% 45%); }
+.light .vidro-painel[data-recolhido] .vidro-anel circle:first-child { stroke: hsl(213 67% 40% / 0.18); }
+.light .vidro-painel[data-recolhido] .vidro-online { border-color: #fff; }
+
 @media (prefers-reduced-motion: reduce) {
   .vidro-painel, .vidro-redondo, .vidro-recolher svg { animation: none; transition: background 0.2s, color 0.2s; }
   .vidro-redondo:hover { transform: none; }
   .vidro-pilula { transition: opacity 0.2s; }
+  .vidro-anel-gira { animation: none; }
+  .vidro-acao:hover { transform: none; }
 }

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Check, ChevronLeft, Globe, ListOrdered, LogOut, Moon, Search, Sun } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronLeft, Globe, ListOrdered, LogOut, Moon, Search, Sun } from "lucide-react";
 import "@fontsource/montserrat/latin-700.css";
 import "@fontsource/montserrat/latin-800.css";
 import "@fontsource/urbanist/latin-600.css";
@@ -22,6 +22,7 @@ import { NAV_GROUPS, NAV_ITEMS, type NavItem } from "@/components/layout/navigat
 import { moverNaLista, ordenarPelaLista, useOrdemDoMenu, useSalvarOrdemDoMenu } from "@/components/layout/ordemDoMenu";
 import { toast } from "@/hooks/use-toast";
 import { describeError } from "@/lib/supabaseError";
+import { useGroupQueues } from "@/components/leads/data";
 
 /** Duração da animação do painel — `duration-500` em `@/components/ui/sidebar`. */
 const ANIMACAO_DO_PAINEL_MS = 500;
@@ -100,6 +101,44 @@ const SubItemDoMenu = memo(function SubItemDoMenu({ item, active, collapsed, cor
     </SidebarMenuItem>
   );
 });
+
+/**
+ * Fila em movimento (05/12/2026, pedido do cliente na prévia do menu): só para
+ * admin e sócio. "Girando" = há corretor pronto para receber em algum grupo
+ * (`distribution_queue`, a mesma fonte do card de saúde da roleta); o anel gira
+ * enquanto isso. Recarrega a cada minuto pelo `useGroupQueues`.
+ */
+function StatusDaRoleta({ recolhido, onEscolher }: { recolhido: boolean; onEscolher: () => void }) {
+  const filas = useGroupQueues(true);
+  const prontos = new Set((filas.data ?? []).flatMap((fila) => fila.entries.map((e) => e.profile_id))).size;
+  const girando = prontos > 0;
+  const titulo = filas.isPending ? "Roleta" : girando ? "Roleta girando" : "Roleta parada";
+  const detalhe = filas.isPending
+    ? "Lendo a fila…"
+    : filas.isError && !filas.data
+      ? "Não deu para ler a fila"
+      : girando
+        ? `${prontos} na fila agora`
+        : "Ninguém na fila";
+  return (
+    <div className="vidro-status" title={`${titulo} · ${detalhe}`}>
+      <svg className={cn("vidro-anel", girando && "vidro-anel-gira")} viewBox="0 0 36 36" aria-hidden>
+        <circle cx="18" cy="18" r="14" fill="none" stroke="rgba(255,255,255,.14)" strokeWidth="4" />
+        <circle cx="18" cy="18" r="14" fill="none" stroke={girando ? "#F5C518" : "rgba(255,255,255,.35)"} strokeWidth="4"
+          strokeLinecap="round" strokeDasharray={girando ? "58 88" : "18 88"} transform="rotate(-90 18 18)" />
+      </svg>
+      <div role="status" className={cn("min-w-0 flex-1 leading-tight", recolhido && "sr-only")}>
+        <p className="vidro-titulo truncate text-xs">{titulo}</p>
+        <p className="vidro-subtitulo truncate">{detalhe}</p>
+      </div>
+      {!recolhido && (
+        <NavLink to="/leads/roleta" onClick={onEscolher} className="vidro-acao" aria-label="Ver roleta" title="Ver roleta">
+          <ArrowRight className="h-4 w-4" aria-hidden />
+        </NavLink>
+      )}
+    </div>
+  );
+}
 
 /** Busca sem acento e sem caixa: "configuracoes" acha "Configurações". */
 const semAcento = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -349,6 +388,8 @@ export function AppSidebar() {
             )}
           </div>
 
+          {isAdmin && <StatusDaRoleta recolhido={recolhidoNaTela} onEscolher={fecharAoEscolher} />}
+
           {/* Ações de antes, agora em botões redondos. O texto continua no
               `aria-label` e no `title`. "Admin do site": atalho para o painel do
               site (05/10/2026), que usa o banco e os logins do CRM. */}
@@ -380,7 +421,7 @@ export function AppSidebar() {
             <span className="vidro-avatar">
               <Avatar className="h-8 w-8">
                 <AvatarImage src={profile?.avatar_url || undefined} alt="" />
-                <AvatarFallback className="bg-gradient-to-br from-[#3d7bf0] to-[#163A82] text-xs font-extrabold text-white">{iniciais}</AvatarFallback>
+                <AvatarFallback className="bg-[#1d5fe0] text-xs font-extrabold text-white">{iniciais}</AvatarFallback>
               </Avatar>
               <span aria-hidden className="vidro-online" />
             </span>
