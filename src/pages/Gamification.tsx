@@ -837,9 +837,18 @@ export default function Gamification() {
               Nenhuma regra de pontuação ativa em <code>game_scoring_rules</code>.
             </span>
           ) : (
-            <div className="flex flex-wrap gap-2">
-              {rules.map((rule) => (
-                <Badge key={rule.event_code} variant="secondary" className="gap-1">
+            <div className="flex flex-wrap justify-center gap-3 py-2">
+              {/* Penalidades (o distrato) vão por último, em vermelho; sort estável mantém a ordem do resto. */}
+              {[...rules].sort((a, b) => Number(a.points < 0) - Number(b.points < 0)).map((rule) => (
+                <Badge
+                  key={rule.event_code}
+                  variant="secondary"
+                  className={
+                    rule.points < 0
+                      ? 'selo-relevo gap-1.5 border-destructive/50 bg-destructive/15 px-4 py-1.5 text-sm text-destructive hover:bg-destructive/20'
+                      : 'selo-relevo gap-1.5 px-4 py-1.5 text-sm'
+                  }
+                >
                   {rule.label}:{' '}
                   <span className={rule.points < 0 ? 'font-bold text-destructive' : 'font-bold text-primary'}>
                     {rule.points} pts
