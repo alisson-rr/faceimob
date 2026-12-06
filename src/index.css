@@ -870,8 +870,11 @@ html:not(.light) .tema-aco {
   --chart-1: 217 92% 68%;
   --radius: 1.1rem;
   color: hsl(var(--foreground));
-  background: radial-gradient(1200px 500px at 70% -10%, hsl(240 6% 13%), hsl(240 6% 6%) 60%);
-  border: 1px solid hsl(var(--border));
+  /* Vidro transparente (05/12/2026): o fundo quase preto saiu; o fundo da página aparece através. */
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 1.5rem;
   padding: 1.25rem;
 }
