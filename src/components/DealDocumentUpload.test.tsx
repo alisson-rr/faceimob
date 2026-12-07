@@ -315,6 +315,19 @@ describe("DealDocumentUpload — aba Negócio (10/10/2026)", () => {
     expect(await montarParte("acoes", { statusDetail: "INCOMPLETO" })).toContain("Reenviar (encerra o envio anterior)");
   });
 
+  it("em INCOMPLETO com caso ainda em análise, o corretor consegue anexar (0376)", async () => {
+    h.status = "approved";
+    h.papeis = ["broker"];
+    h.caseStatus = "under_review";
+    h.podeEditar = true;
+    h.tipos = [{
+      id: "t-rg", code: "rg", label: "RG", category: "cliente",
+      required_for_conversion: false, allows_multiple: true, naming_pattern: null, sort_order: 1,
+    }];
+    await montarParte("arquivos", { statusDetail: "INCOMPLETO" });
+    expect(container.querySelector('button[aria-label="Anexar RG"]')).not.toBeNull();
+  });
+
   it.each(["approved", "rejected"])(
     "em INCOMPLETO com caso %s da volta anterior, a Esteira Ágil é o caminho e virar negócio fica fechado",
     async (caso) => {

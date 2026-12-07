@@ -635,6 +635,8 @@ export default function DealDetailModal({
               mensagemInicial={mensagemEnvio}
               salvarFicha={async () => Boolean(await gravarAntesDoEnvio())}
               parte="arquivos"
+              // Sem o Status 2 a aba Anexos não enxergava pendência nem INCOMPLETO.
+              statusDetail={form.status}
               key={`arquivos-${versaoDossie}`}
             />
             </div>

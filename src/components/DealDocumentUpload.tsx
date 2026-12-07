@@ -730,8 +730,12 @@ export default function DealDocumentUpload({
   // coluna de análise (NEG-001243 ficou em AGUARDANDO RETORNO AGÊNCIA).
   // BACEN (0370): restrição do cliente devolvida ao comercial — vale como pendência.
   const pendenciaPeloStatus2 = /^(PENDENTE|BACEN$)/.test(bareStatus(statusDetail ?? ""));
+  // INCOMPLETO (0376): tirado da Esteira Ágil para completar, mesmo com o caso
+  // ainda numa coluna de análise. Com o gerente conferindo continua travado.
+  const incompletoConferido = status === "approved" && bareStatus(statusDetail ?? "") === "INCOMPLETO";
   const canAttach = canUpload
-    && (pendenciaDoContrato || pendenciaPeloStatus2 || canAttachNow({ status, isAdmin, hasCcaReview: can("cca.review"), caseStatus }));
+    && (pendenciaDoContrato || pendenciaPeloStatus2 || incompletoConferido
+      || canAttachNow({ status, isAdmin, hasCcaReview: can("cca.review"), caseStatus }));
   // Caso aberto na CCA prende o dossiê aprovado. Um caso parado de meses atrás
   // (cliente retomado, 05/10/2026) não aparece no quadro do mês, então a CCA
   // devolve daqui também — a mesma checagem de `devolver_ao_comercial`.
