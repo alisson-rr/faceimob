@@ -85,7 +85,7 @@ function Aprovacao({ names }: { names: string }) {
       </div>
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 }}>
         <p className="font-display text-2xl font-bold text-success">Processo aprovado!</p>
-        <p className="mt-1 text-lg font-semibold text-foreground">{names}</p>
+        <p className="mt-0.5 text-sm font-medium text-muted-foreground">{names}</p>
       </motion.div>
       <motion.p
         initial={{ opacity: 0, y: 12 }}
