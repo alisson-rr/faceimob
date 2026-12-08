@@ -26,7 +26,7 @@ const SONS: { id: SoundId; label: string; quando: string; tocar: () => void }[] 
   { id: "success", label: "Sucesso", quando: "Aviso de gravação concluída (toast de sucesso).", tocar: catalogo("success") },
   { id: "error", label: "Erro", quando: "Aviso de falha (toast de erro).", tocar: catalogo("error") },
   { id: "birthday", label: "Aniversário", quando: "Comemoração de aniversário.", tocar: catalogo("birthday") },
-  { id: "sale", label: "Fanfarra curta", quando: "Alternativa curta da premiação.", tocar: catalogo("sale") },
+  { id: "sale", label: "Fanfarra curta", quando: "Processo aprovado (todos ouvem, junto do card de aprovação).", tocar: catalogo("sale") },
 ];
 
 export function SoundPreview() {

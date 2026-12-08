@@ -127,8 +127,8 @@ vi.mock("@/components/ui/sonner", () => ({ toast: (...args: unknown[]) => toastS
 // O card real usa framer-motion (AnimatePresence não desmonta em jsdom sem
 // timers); o dublê preserva o que importa aqui — o payload que a camada monta.
 vi.mock("@/components/SaleCelebration", () => ({
-  default: ({ sale }: { sale: { id: string; names: string } | null }) =>
-    sale ? <p data-testid="venda">{sale.names}</p> : null,
+  default: ({ sale }: { sale: { id: string; names: string; kind: string } | null }) =>
+    sale ? <p data-testid={sale.kind === "approval" ? "aprovacao" : "venda"}>{sale.names}</p> : null,
 }));
 vi.mock("@/components/MotivationalPopup", () => ({ MotivationalPopup: () => null }));
 vi.mock("@/components/NewLeadNotifier", () => ({ default: () => null }));
@@ -283,12 +283,28 @@ describe("EngagementLayer · realtime", () => {
     expect(container.querySelector("[data-testid=venda]")?.textContent).toBe("Ana Lima e Bruno Reis");
   });
 
+  it("crédito aprovado vira um card próprio, com som diferente do da venda", async () => {
+    const { playSound } = await import("@/lib/engagement/audio");
+    await montar();
+    vi.mocked(playSound).mockClear();
+
+    await act(async () => {
+      handlerDe("game_events")(evento({ id: "a1", profile_id: "p1", event_code: "aprovado" }));
+      handlerDe("game_events")(evento({ id: "a2", profile_id: "p2", event_code: "aprovado" }));
+    });
+    await passarJanela();
+
+    expect(container.querySelector("[data-testid=aprovacao]")?.textContent).toBe("Ana Lima e Bruno Reis");
+    expect(container.querySelector("[data-testid=venda]")).toBeNull();
+    expect(vi.mocked(playSound).mock.calls).toEqual([["sale"]]);
+  });
+
   /**
-   * `esteira`, `aprovado`, `distrato` e `incompleto_com_doc` também chegam por
-   * este canal — e só a venda comemora. Trocar o código do evento no banco sem
+   * `esteira`, `distrato` e `incompleto_com_doc` também chegam por este canal —
+   * e só venda e aprovação comemoram. Trocar o código do evento no banco sem
    * trocar aqui voltaria a loja a tocar fanfarra por documento anexado.
    */
-  it("evento que não é venda mexe no placar sem comemorar", async () => {
+  it("evento que não é venda nem aprovação mexe no placar sem comemorar", async () => {
     await montar();
 
     await act(async () => { handlerDe("game_events")(evento({ event_code: "esteira" })); });

@@ -113,9 +113,14 @@ const SEEN_LIMIT = 1000;
 /** Espera antes de tentar reassinar o canal que caiu. */
 const RESUBSCRIBE_MS = 4000;
 
-type PendingSale = SaleEvent & { seasonId: string };
+type CardKind = "sale" | "approval";
 
-type SaleCard = { id: string; names: string };
+/** Eventos do game que viram card para o time todo. */
+const CARD_DO_EVENTO: Partial<Record<string, CardKind>> = { venda: "sale", aprovado: "approval" };
+
+type PendingSale = SaleEvent & { seasonId: string; kind: CardKind };
+
+type SaleCard = { id: string; names: string; kind: CardKind };
 
 type GameEventRow = {
   id: string;
@@ -158,11 +163,13 @@ export function EngagementLayer({ children }: { children: ReactNode }) {
     if (spec.visual === "card") {
       // Som e confete da venda saem quando o card chega à frente da fila: duas
       // vendas seguidas viram duas comemorações, não duas fanfarras sobrepostas.
-      const id = payload?.id ?? `sale-${Date.now()}`;
+      // O tipo entra na chave: aprovação e venda do mesmo negócio são dois cards.
+      const card: CardKind = kind === "approval" ? "approval" : "sale";
+      const id = `${card}:${payload?.id ?? Date.now()}`;
       setSaleQueue((queue) =>
         queue.some((item) => item.id === id)
           ? queue
-          : [...queue, { id, names: payload?.title || "Equipe" }],
+          : [...queue, { id, names: payload?.title || "Equipe", kind: card }],
       );
       return;
     }
@@ -206,18 +213,19 @@ export function EngagementLayer({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // ── card de venda: um por vez, som e confete ao entrar em cena ─────────────
+  // ── card (venda ou aprovação): um por vez, som e confete ao entrar em cena ──
   const saleId = sale?.id ?? null;
+  const saleKind = sale?.kind ?? "sale";
   useEffect(() => {
     if (!saleId) return;
     // Venda toca a caixa registradora (14/10/2026); a música de premiação ficou
     // para a movimentação do game (subida no ranking e meta batida). O card segue
     // um por vez: duas vendas seguidas são duas caixas, uma por card.
-    playSound(CELEBRATION.sale.sound);
-    fireConfetti(CELEBRATION.sale.confetti);
+    playSound(CELEBRATION[saleKind].sound);
+    fireConfetti(CELEBRATION[saleKind].confetti);
     const timer = setTimeout(() => setSaleQueue((queue) => queue.slice(1)), SALE_DISPLAY_MS);
     return () => clearTimeout(timer);
-  }, [saleId]);
+  }, [saleId, saleKind]);
 
   // ── venda: acumula os eventos do mesmo negócio antes de comemorar ─────────
   const pending = useRef<PendingSale[]>([]);
@@ -249,9 +257,15 @@ export function EngagementLayer({ children }: { children: ReactNode }) {
     // O nome do card sai do ranking, e antes do agrupamento ele chegava aqui já
     // refeito. A invalidação pendente roda agora: o `fetchQuery` abaixo reusa a
     // leitura em voo em vez de devolver a foto de antes da venda.
-    if (placarTimer.current) void atualizarPlacar();
+    // Só a venda fura a janela do placar: aprovação é mais frequente, e refazer
+    // o ranking em toda aba a cada uma repetiria a queda de 19/10.
+    const temVenda = events.some((event) => event.kind === "sale");
+    if (temVenda && placarTimer.current) void atualizarPlacar();
 
-    for (const batch of groupSaleEvents(events)) {
+    const lotes = (["approval", "sale"] as const).flatMap((kind) =>
+      groupSaleEvents(events.filter((event) => event.kind === kind)).map((batch) => ({ ...batch, kind })),
+    );
+    for (const batch of lotes) {
       const seasonId = events.find((event) => batch.eventIds.includes(event.id))?.seasonId;
       let names: string[] = [];
       if (seasonId) {
@@ -259,11 +273,15 @@ export function EngagementLayer({ children }: { children: ReactNode }) {
           // Nome pelo ranking, não por `profiles`: o RLS de profiles esconde
           // quem está fora do escopo e todo corretor via "Equipe". Quem seguir
           // fora do escopo continua anônimo, de propósito.
-          const rows = await queryClient.fetchQuery<RankingRow[]>({
+          const consulta = {
             queryKey: gameKeys.ranking(seasonId),
             queryFn: () => listRanking(seasonId),
             staleTime: 30_000,
-          });
+          };
+          // Na aprovação basta o nome: a lista em cache serve, mesmo velha.
+          const rows = batch.kind === "sale"
+            ? await queryClient.fetchQuery<RankingRow[]>(consulta)
+            : await queryClient.ensureQueryData<RankingRow[]>(consulta);
           const exibir = nomesDeExibicao(rows.map((row) => row.display_name || row.full_name));
           const byId = new Map(rows.map((row) => [row.profile_id, exibir(row.display_name || row.full_name)]));
           names = batch.profileIds.map((id) => byId.get(id) ?? "").filter(Boolean);
@@ -271,7 +289,7 @@ export function EngagementLayer({ children }: { children: ReactNode }) {
           // Sem nome resolvido a comemoração continua: vira "Equipe".
         }
       }
-      celebrate("sale", { id: batch.key, title: joinNames(names) });
+      celebrate(batch.kind, { id: batch.key, title: joinNames(names) });
     }
   }, [atualizarPlacar, celebrate, queryClient]);
 
@@ -367,7 +385,8 @@ export function EngagementLayer({ children }: { children: ReactNode }) {
           // momento em que a tela abriu. Uma releitura por rajada (`PLACAR_MS`),
           // não uma por linha: a venda sozinha já grava várias.
           if (!placarTimer.current) placarTimer.current = setTimeout(() => void atualizarPlacar(), PLACAR_MS + Math.random() * PLACAR_ESPALHAR_MS);
-          if (row.event_code !== "venda") return;
+          const kind = CARD_DO_EVENTO[row.event_code];
+          if (!kind) return;
           if (seen.current.has(row.id)) return;
           if (seen.current.size >= SEEN_LIMIT) seen.current.clear();
           seen.current.add(row.id);
@@ -385,7 +404,7 @@ export function EngagementLayer({ children }: { children: ReactNode }) {
           // evoluir para comparar epoch se aparecer contagem errada com vendas
           // no mesmo segundo. Quem valida é a fronteira — sem `occurred_at` a
           // régua fica onde está, e não vira `null`.
-          if (row.occurred_at) {
+          if (kind === "sale" && row.occurred_at) {
             marcaDagua = row.occurred_at;
             temRegua = true;
           }
@@ -394,6 +413,7 @@ export function EngagementLayer({ children }: { children: ReactNode }) {
             profileId: row.profile_id,
             refId: row.ref_id ?? null,
             seasonId: row.season_id,
+            kind,
           });
           clearTimeout(flushTimer.current);
           flushTimer.current = setTimeout(() => void flushSales(), SALE_WINDOW_MS);

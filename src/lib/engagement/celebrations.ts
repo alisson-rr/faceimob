@@ -15,6 +15,7 @@ export type CelebrationKind =
   | "checkin"
   | "rank_up"
   | "sale"
+  | "approval"
   | "goal";
 
 export type ConfettiPreset = "none" | "burst" | "rain" | "fireworks";
@@ -35,7 +36,8 @@ export const CELEBRATION: Record<
   checkin:      { sound: "checkin",     confetti: "none",      visual: "toast" },
   rank_up:      { sound: "rankUp",      confetti: "burst",     visual: "toast" },
   sale:         { sound: "cashRegister", confetti: "rain",     visual: "card"  },
-  goal:         { sound: "goal",        confetti: "fireworks", visual: "toast" },
+  approval:     { sound: "sale",        confetti: "burst",     visual: "card"  },
+  goal:         { sound: "goal",       confetti: "fireworks", visual: "toast" },
 };
 
 /**
