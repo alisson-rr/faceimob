@@ -20,12 +20,19 @@ begin
     returning id into v_deal;
   insert into public.deal_participants (deal_id, profile_id, role, ordinal) values (v_deal, cor, 'broker', 1) on conflict do nothing;
   insert into public.cca_cases (deal_id, status, submitted_at) values (v_deal, 'under_review', now());
-  -- Entrar na esteira grava ESTEIRA AGIL; o caso da CCA é o que ficou INCOMPLETO depois.
-  update public.deals set status_detail = 'INCOMPLETO', document_review_status = 'approved' where id = v_deal;
+  -- Entrar na esteira grava ESTEIRA AGIL: com o caso em análise o dossiê fica com a CCA.
+  update public.deals set status_detail = '13. ESTEIRA AGIL', document_review_status = 'approved' where id = v_deal;
 
   if public.dossie_com_o_comercial(v_deal) then
     raise exception 'FALHOU: com o caso em análise o dossiê não é do comercial';
   end if;
+
+  -- 0376: tirado da esteira para INCOMPLETO, o anexo volta ao comercial mesmo com o caso aberto.
+  update public.deals set status_detail = 'INCOMPLETO' where id = v_deal;
+  if not public.dossie_com_o_comercial(v_deal) then
+    raise exception 'FALHOU: INCOMPLETO já conferido devia liberar o anexo (0376)';
+  end if;
+  raise notice '  ok  INCOMPLETO libera o anexo com o caso ainda em análise';
 
   perform set_config('request.jwt.claims', json_build_object('sub', cca, 'role', 'authenticated')::text, true);
   perform public.devolver_ao_comercial(v_deal, 'Falta o comprovante de residência.');
