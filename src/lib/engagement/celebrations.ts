@@ -93,6 +93,40 @@ export function groupSaleEvents(events: SaleEvent[]): SaleBatch[] {
   return batches;
 }
 
+// ── aprovação perdida: quem entra depois também vê o card ───────────────────
+
+/** No máximo 5 cards seguidos na entrada; janela de 24 h. */
+export const MAX_APROVACOES_NA_ENTRADA = 5;
+const JANELA_APROVACOES_MS = 24 * 60 * 60 * 1000;
+
+export const chaveAprovacoesVistas = (profileId: string) => `faceimob-aprovacoes-vistas:${profileId}`;
+
+/**
+ * Instante do servidor em ISO, 1 ms adiante.
+ *
+ * O realtime entrega "2026-12-09 16:58:00.123456+00" e o PostgREST ISO com
+ * microssegundos; `Date` corta em milissegundos, e sem o 1 ms o próprio evento
+ * marcado como visto voltaria no `gt` da próxima entrada.
+ */
+export function marcaDepoisDe(instante: string): string | null {
+  const ms = Date.parse(instante.trim().replace(" ", "T").replace(/([+-]\d\d)$/, "$1:00"));
+  return Number.isNaN(ms) ? null : new Date(ms + 1).toISOString();
+}
+
+/** Desde quando buscar: a última aprovação já vista, mas nunca antes de 24 h. */
+export function desdeAprovacoesVistas(marca: string | null, agora: number): string {
+  const limite = agora - JANELA_APROVACOES_MS;
+  const ms = marca ? Date.parse(marca) : Number.NaN;
+  return new Date(Number.isNaN(ms) ? limite : Math.max(ms, limite)).toISOString();
+}
+
+/** Os eventos dos `max` negócios mais recentes (lista em ordem cronológica). */
+export function ultimasAprovacoes<T extends SaleEvent>(events: T[], max = MAX_APROVACOES_NA_ENTRADA): T[] {
+  const chaves = groupSaleEvents(events).map((lote) => lote.key).slice(-max);
+  const manter = new Set(chaves);
+  return events.filter((event) => manter.has(event.refId ?? `event:${event.id}`));
+}
+
 /** "Ana" · "Ana e Bruno" · "Ana, Bruno e Carlos". Sem nome resolvido: "Equipe". */
 export function joinNames(names: string[]): string {
   const clean = names.map((n) => n.trim()).filter(Boolean);

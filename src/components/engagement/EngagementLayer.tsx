@@ -16,6 +16,7 @@ import {
   countSalesSince,
   gameKeys,
   lastSaleAt,
+  listApprovalsSince,
   listRanking,
   type RankingRow,
 } from "@/integrations/supabase/game";
@@ -23,6 +24,10 @@ import {
   CELEBRATION,
   detectRankUp,
   groupSaleEvents,
+  chaveAprovacoesVistas,
+  desdeAprovacoesVistas,
+  marcaDepoisDe,
+  ultimasAprovacoes,
   joinNames,
   type SaleEvent,
 } from "@/lib/engagement/celebrations";
@@ -115,6 +120,15 @@ const SEEN_LIMIT = 1000;
 const RESUBSCRIBE_MS = 4000;
 
 type CardKind = "sale" | "approval";
+
+/** Depois das boas-vindas (800 ms) e antes do popup de temperatura (1,5 s). */
+const APROVACOES_NA_ENTRADA_MS = 1200;
+
+function guardarAprovacaoVista(profileId: string, instante: string) {
+  const marca = marcaDepoisDe(instante);
+  if (!marca) return;
+  try { localStorage.setItem(chaveAprovacoesVistas(profileId), marca); } catch { /* sem storage */ }
+}
 
 /** Eventos do game que viram card para o time todo. */
 const CARD_DO_EVENTO: Partial<Record<string, CardKind>> = { venda: "sale", aprovado: "approval" };
@@ -295,6 +309,37 @@ export function EngagementLayer({ children }: { children: ReactNode }) {
     }
   }, [atualizarPlacar, celebrate, queryClient]);
 
+  // ── aprovação perdida: quem não estava no CRM na hora vê ao entrar ────────
+  // Uma vez por montagem, depois das boas-vindas e da fila de lead: as das
+  // últimas 24 h que esta pessoa ainda não viu, no máximo 5, um card por vez.
+  const aprovacoesRecuperadas = useRef(false);
+  useEffect(() => {
+    if (!profileId || aprovacoesRecuperadas.current || boasVindasAberto || pendingLead) return;
+    let vivo = true;
+    const timer = setTimeout(async () => {
+      aprovacoesRecuperadas.current = true;
+      let marca: string | null = null;
+      try { marca = localStorage.getItem(chaveAprovacoesVistas(profileId)); } catch { /* sem storage: janela de 24 h */ }
+      try {
+        const rows = await listApprovalsSince(desdeAprovacoesVistas(marca, Date.now()));
+        if (!vivo || !rows.length) return;
+        const eventos = ultimasAprovacoes(
+          rows.filter((row) => !seen.current.has(row.id)).map((row) => ({
+            id: row.id, profileId: row.profile_id, refId: row.ref_id ?? null, seasonId: row.season_id, kind: "approval" as const,
+          })),
+        );
+        for (const evento of eventos) seen.current.add(evento.id);
+        guardarAprovacaoVista(profileId, rows[rows.length - 1].occurred_at);
+        if (!eventos.length) return;
+        pending.current.push(...eventos);
+        void flushSales();
+      } catch {
+        // Sem a leitura, fica como era: só o card ao vivo.
+      }
+    }, APROVACOES_NA_ENTRADA_MS);
+    return () => { vivo = false; clearTimeout(timer); };
+  }, [profileId, boasVindasAberto, pendingLead, flushSales]);
+
   // ── realtime ──────────────────────────────────────────────────────────────
   useEffect(() => {
     if (!profileId) return;
@@ -392,6 +437,8 @@ export function EngagementLayer({ children }: { children: ReactNode }) {
           if (seen.current.has(row.id)) return;
           if (seen.current.size >= SEEN_LIMIT) seen.current.clear();
           seen.current.add(row.id);
+          // Visto ao vivo: a próxima entrada no CRM não repete este card.
+          if (kind === "approval" && row.occurred_at) guardarAprovacaoVista(profileId, row.occurred_at);
           // A régua avança na venda que ESTÁ sendo comemorada: sem isto, a volta
           // de uma queda no fim do dia recontava o expediente inteiro.
           //
@@ -624,7 +671,7 @@ export function EngagementLayer({ children }: { children: ReactNode }) {
       <MotivationalPopup paused={pendingLead} onAbertoChange={setBoasVindasAberto} />
       <NewLeadNotifier onPendingChange={setPendingLead} />
       <LeadQueueNotifier paused={pendingLead} />
-      <TemperaturaNaEntrada paused={pendingLead || boasVindasAberto} />
+      <TemperaturaNaEntrada paused={pendingLead || boasVindasAberto || sale !== null} />
     </CelebrationContext.Provider>
   );
 }

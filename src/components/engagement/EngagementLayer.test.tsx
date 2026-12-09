@@ -97,6 +97,8 @@ const countSalesSince = vi.fn(async (_since: string | null) => 0);
 /** Régua do servidor: a última venda conhecida quando a tela abre. */
 const REGUA_INICIAL = "2026-09-01T00:00:00Z";
 const lastSaleAt = vi.fn(async (): Promise<string | null> => REGUA_INICIAL);
+type LinhaAprovacao = { id: string; profile_id: string; ref_id: string | null; season_id: string; occurred_at: string };
+const listApprovalsSince = vi.fn(async (_since: string): Promise<LinhaAprovacao[]> => []);
 
 vi.mock("@/integrations/supabase/game", () => ({
   gameKeys: {
@@ -106,6 +108,7 @@ vi.mock("@/integrations/supabase/game", () => ({
   listRanking: (id: string) => listRanking(id),
   countSalesSince: (since: string | null) => countSalesSince(since),
   lastSaleAt: () => lastSaleAt(),
+  listApprovalsSince: (since: string) => listApprovalsSince(since),
 }));
 
 // Sem AudioContext nem canvas no jsdom — e som/confete não são o que se prova.
@@ -218,6 +221,8 @@ beforeEach(() => {
   listRanking.mockClear();
   countSalesSince.mockClear();
   lastSaleAt.mockClear();
+  listApprovalsSince.mockReset();
+  listApprovalsSince.mockResolvedValue([]);
   container = document.body.appendChild(document.createElement("div"));
   root = createRoot(container);
 });
@@ -609,5 +614,63 @@ describe("EngagementLayer · meta batida", () => {
     estado.placarDoMes = vgvDoMes(120_000);
     await montar();
     expect(comemoracoesDeMeta()).toHaveLength(0);
+  });
+});
+
+describe("EngagementLayer · aprovação perdida (09/12/2026)", () => {
+  const aprovacao = (n: number, profile = "p1"): LinhaAprovacao => ({
+    id: `ap-${n}-${profile}`, profile_id: profile, ref_id: `negocio-${n}`, season_id: "temporada-1",
+    occurred_at: `2026-12-09T1${n}:00:00.123456+00:00`,
+  });
+  const entrar = async () => {
+    await montar();
+    await act(async () => { vi.advanceTimersByTime(1300); });
+    await esperarPromessas();
+    await passarJanela();
+  };
+
+  it("quem entra depois vê o card da aprovação que perdeu, com o nome do corretor", async () => {
+    listApprovalsSince.mockResolvedValue([aprovacao(1, "p1"), { ...aprovacao(1, "p2"), id: "ap-1-p2b" }]);
+    await entrar();
+    expect(listApprovalsSince).toHaveBeenCalledTimes(1);
+    expect(container.querySelector("[data-testid=aprovacao]")?.textContent).toBe("Ana Lima e Bruno Reis");
+  });
+
+  it("com sete perdidas, mostra só as cinco mais recentes, uma por vez", async () => {
+    listApprovalsSince.mockResolvedValue([1, 2, 3, 4, 5, 6, 7].map((n) => aprovacao(n)));
+    await entrar();
+    let cards = 0;
+    for (let i = 0; i < 8; i++) {
+      if (!container.querySelector("[data-testid=aprovacao]")) break;
+      cards++;
+      await act(async () => { vi.advanceTimersByTime(7100); });
+    }
+    expect(cards).toBe(5);
+  });
+
+  it("não repete na próxima entrada o que já foi visto", async () => {
+    listApprovalsSince.mockResolvedValue([aprovacao(3)]);
+    await entrar();
+    const marca = localStorage.getItem("faceimob-aprovacoes-vistas:perfil-1");
+    expect(marca).toBe("2026-12-09T13:00:00.124Z");
+    await act(async () => { root.unmount(); });
+    root = createRoot(container);
+    listApprovalsSince.mockClear();
+    await entrar();
+    // A busca parte da marca (ou de 24 h atrás, o que for mais novo).
+    expect(Date.parse(listApprovalsSince.mock.calls[0][0])).toBeGreaterThanOrEqual(Math.min(Date.parse(marca!), Date.now()));
+  });
+
+  it("aprovação vista ao vivo também conta como vista", async () => {
+    await montar();
+    await act(async () => {
+      handlerDe("game_events")(evento({ id: "viva", event_code: "aprovado", occurred_at: "2026-12-09 16:58:00.5+00" }));
+    });
+    expect(localStorage.getItem("faceimob-aprovacoes-vistas:perfil-1")).toBe("2026-12-09T16:58:00.501Z");
+  });
+
+  it("sem aprovações perdidas não aparece card nenhum", async () => {
+    await entrar();
+    expect(container.querySelector("[data-testid=aprovacao]")).toBeNull();
   });
 });
