@@ -19,7 +19,7 @@ import { toast } from "@/components/ui/sonner";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {
-  AlertTriangle, ArrowRightCircle, CalendarClock, Check, CheckCircle2, Clock, Download, HandMetal, Link2, Loader2, Mail,
+  AlertTriangle, ArrowRight, ArrowRightCircle, MoreHorizontal, CalendarClock, Clock, Download, HandMetal, Link2, Loader2, Mail,
   Paperclip, Pencil, Phone, RefreshCcw, Route, Save, Send, Timer, Upload, User, XCircle,
   UserPlus, Megaphone, ExternalLink, Users, ClipboardList,
 } from "lucide-react";
@@ -139,6 +139,9 @@ export default function LeadDetailModal({
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const commentId = useId();
+  // Menu "⋯" do Modelo A: Repassar, E-mail, Vincular e Encerrar ficam a um clique.
+  const [maisAcoes, setMaisAcoes] = useState(false);
+  const maisAcoesId = useId();
 
   const {
     events, comments, attachments, payload, isPending: detailPending, error: detailError, reload,
@@ -210,6 +213,9 @@ export default function LeadDetailModal({
   const semAtendimento = isLeadUnattended(lead, settingsQuery.data?.roulette_max_rounds ?? 0);
   const encerravel = !["converted", "lost", "discarded"].includes(lead.status)
     && !lead.converted_deal_id;
+  const convertivel = writable && lead.status !== "converted" && !lead.converted_deal_id;
+  const temMaisAcoes = podeRepassar || podeReativar || Boolean(lead.email) || convertivel
+    || (writable && encerravel);
 
   // "Pegar lead" (05/10/2026): pergunta o retorno e trava o lead pelo diálogo.
   const attend = () => setPegarAberto(true);
@@ -310,78 +316,77 @@ export default function LeadDetailModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="glass-strong max-h-[92vh] max-w-3xl overflow-y-auto">
-        {/* Opção B (06/11/2026): campanha numa faixa no topo — é a primeira coisa
-            que o corretor procura —, nome e situação à esquerda e a ficha técnica
-            numa coluna à direita. Nada saiu do card, só mudou de lugar. */}
-        <DialogHeader className="space-y-3 text-left">
-          {lead.campaign_name && (
-            lead.ad_id ? (
-              <button
-                type="button" onClick={() => setAnuncioAberto(true)} title="Ver a arte e a copy do anúncio"
-                className="flex w-full items-center justify-between gap-3 rounded-xl border border-info/40 bg-info/15 px-3 py-2 text-left text-info focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <span className="min-w-0 text-sm font-semibold"><Megaphone className="mr-1.5 inline h-4 w-4 align-[-3px]" aria-hidden />Campanha: <span className="break-words">{lead.campaign_name}</span></span>
-                <span className="flex shrink-0 items-center gap-1 text-xs">ver anúncio <ExternalLink className="h-3.5 w-3.5" aria-hidden /></span>
-              </button>
-            ) : (
-              <p className="rounded-xl border border-info/40 bg-info/15 px-3 py-2 text-sm font-semibold text-info">
-                <Megaphone className="mr-1.5 inline h-4 w-4 align-[-3px]" aria-hidden />Campanha: <span className="break-words">{lead.campaign_name}</span>
-              </p>
-            )
-          )}
-          <div className="grid gap-3 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-            <div className="min-w-0 space-y-2">
-              <DialogTitle className="break-words pr-6">{lead.name}</DialogTitle>
-              <div className="flex flex-wrap items-center gap-2">
-                <StatusBadge tone={leadStatusTone(lead.status)}>{leadStatusLabel(lead.status)}</StatusBadge>
+        {/* Modelo A (09/12/2026): nome grande, situação à direita e a ficha numa
+            linha só logo abaixo. A campanha continua abrindo o anúncio. */}
+        <DialogHeader className="space-y-1.5 text-left">
+          <div className="flex flex-wrap items-start justify-between gap-2 pr-6">
+            <DialogTitle className="min-w-0 break-words text-xl text-gold">{lead.name}</DialogTitle>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <StatusBadge tone={leadStatusTone(lead.status)}>{leadStatusLabel(lead.status)}</StatusBadge>
+              {/* Sem a barra de etapas (modo leitura) a etapa volta ao selo. */}
+              {!writable && (
                 <StatusBadge tone={funnelStageTone(lead.funnel_stage)}>{funnelStageLabel(lead.funnel_stage)}</StatusBadge>
-                {/* Cronômetro neutro, igual ao funil e ao aviso de lead (lá o âmbar é
-                    o botão "Atender"). No último minuto vira alerta vermelho. */}
-                {secondsLeft !== null && (
-                  <StatusBadge tone={secondsLeft <= 60 ? "danger" : "neutral"} icon={Timer}>
-                    <span className="tabular-nums">{formatCountdown(secondsLeft)}</span> para atender
-                  </StatusBadge>
-                )}
-              </div>
+              )}
+              {/* Cronômetro neutro, igual ao funil e ao aviso de lead (lá o âmbar é
+                  o botão "Atender"). No último minuto vira alerta vermelho. */}
+              {secondsLeft !== null && (
+                <StatusBadge tone={secondsLeft <= 60 ? "danger" : "neutral"} icon={Timer}>
+                  <span className="tabular-nums">{formatCountdown(secondsLeft)}</span> para atender
+                </StatusBadge>
+              )}
             </div>
-            {/* `DialogDescription` de verdade: esta coluna É a descrição do
-                diálogo (de onde o lead veio, com quem está, quantas voltas deu).
-                Sem ela o Radix avisava em runtime e o leitor de tela anunciava o
-                título e parava. `asChild` porque `<div>` dentro de `<p>` é HTML
-                inválido. */}
-            <DialogDescription asChild>
-              <div className="flex flex-col gap-1.5 text-xs text-muted-foreground sm:border-l sm:border-border sm:pl-3">
-                {lead.phone && (
-                  <span className="flex items-center gap-1.5 tabular-nums"><Phone className="h-3.5 w-3.5" aria-hidden /> {lead.phone}</span>
-                )}
-                <span className="flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5" aria-hidden /> Chegou {formatDistanceToNow(arrived, { locale: ptBR, addSuffix: true })}
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <User className="h-3.5 w-3.5" aria-hidden /> {lead.broker_name || "Sem corretor"}
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <Users className="h-3.5 w-3.5" aria-hidden /> {grupo ? grupo.name : "Sem fila"} · {lead.source || "Origem —"}
-                </span>
-                {lead.form_name && (
-                  <span className="flex items-center gap-1.5 break-all"><ClipboardList className="h-3.5 w-3.5 shrink-0" aria-hidden /> {lead.form_name}</span>
-                )}
-                {inactiveHours > 24 && (
-                  <span className="flex items-center gap-1.5 font-medium text-destructive">
-                    <AlertTriangle className="h-3.5 w-3.5" aria-hidden /> Inativo há {inactiveHours.toFixed(0)}h
-                  </span>
-                )}
-                {lead.roulette_misses > 0 && (
-                  <span className={cn("flex items-center gap-1.5 font-medium", semAtendimento ? "text-destructive" : "text-warning")}>
-                    <RefreshCcw className="h-3.5 w-3.5" aria-hidden />
-                    {semAtendimento
-                      ? `Sem atendimento · ${lead.roulette_misses} voltas na roleta`
-                      : `${lead.roulette_misses}ª volta na roleta`}
-                  </span>
-                )}
-              </div>
-            </DialogDescription>
           </div>
+          {/* `DialogDescription` de verdade: esta linha É a descrição do diálogo
+              (de onde o lead veio, com quem está, quantas voltas deu). `asChild`
+              porque `<div>` dentro de `<p>` é HTML inválido. */}
+          <DialogDescription asChild>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              {lead.campaign_name && (
+                lead.ad_id ? (
+                  <button
+                    type="button" onClick={() => setAnuncioAberto(true)} title="Ver a arte e a copy do anúncio"
+                    className="inline-flex min-w-0 items-center gap-1 rounded font-medium text-info hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <Megaphone className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                    <span className="break-words">{lead.campaign_name}</span>
+                    <ExternalLink className="h-3 w-3 shrink-0" aria-hidden /><span className="sr-only">ver anúncio</span>
+                  </button>
+                ) : (
+                  <span className="inline-flex min-w-0 items-center gap-1 font-medium text-info">
+                    <Megaphone className="h-3.5 w-3.5 shrink-0" aria-hidden /><span className="break-words">{lead.campaign_name}</span>
+                  </span>
+                )
+              )}
+              <span className="inline-flex items-center gap-1">
+                <Clock className="h-3.5 w-3.5" aria-hidden /> Chegou {formatDistanceToNow(arrived, { locale: ptBR, addSuffix: true })}
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <User className="h-3.5 w-3.5" aria-hidden /> {lead.broker_name || "Sem corretor"}
+              </span>
+              {lead.phone && (
+                <span className="inline-flex items-center gap-1 tabular-nums"><Phone className="h-3.5 w-3.5" aria-hidden /> {lead.phone}</span>
+              )}
+              <span className="inline-flex items-center gap-1">
+                <Users className="h-3.5 w-3.5" aria-hidden /> {grupo ? grupo.name : "Sem fila"} · {lead.source || "Origem —"}
+              </span>
+              {lead.form_name && (
+                <span className="inline-flex items-center gap-1 break-all"><ClipboardList className="h-3.5 w-3.5 shrink-0" aria-hidden /> {lead.form_name}</span>
+              )}
+              {inactiveHours > 24 && (
+                <span className="inline-flex items-center gap-1 font-medium text-destructive">
+                  <AlertTriangle className="h-3.5 w-3.5" aria-hidden /> Inativo há {inactiveHours.toFixed(0)}h
+                </span>
+              )}
+              {lead.roulette_misses > 0 && (
+                <span className={cn("inline-flex items-center gap-1 font-medium", semAtendimento ? "text-destructive" : "text-warning")}>
+                  <RefreshCcw className="h-3.5 w-3.5" aria-hidden />
+                  {semAtendimento
+                    ? `Sem atendimento · ${lead.roulette_misses} voltas na roleta`
+                    : `${lead.roulette_misses}ª volta na roleta`}
+                </span>
+              )}
+            </div>
+          </DialogDescription>
         </DialogHeader>
 
         {/* Abrir o lead não reserva (queixas de 03/10/2026: "cliquei no lead e
@@ -426,6 +431,16 @@ export default function LeadDetailModal({
           </button>
         )}
 
+        {/* Roadmap de conversão em barra (Modelo A) — os controles técnicos ficam nas abas abaixo. */}
+        {writable ? (
+          <LeadRoadmap current={lead.funnel_stage} onMove={moveTo} />
+        ) : (
+          <p className="rounded-xl border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+            Você acompanha este lead em modo leitura: mover de etapa, editar, comentar, anexar e
+            converter são do corretor responsável, do gestor da equipe dele e do administrador.
+          </p>
+        )}
+
         {writable && (
           <section className="flex flex-wrap items-center gap-2" aria-label="Temperatura do lead">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Temperatura</span>
@@ -436,25 +451,22 @@ export default function LeadDetailModal({
           </section>
         )}
 
-        {/* Próxima ação comercial — antes da agenda e das partes técnicas. */}
-        <section className="rounded-2xl border border-info/30 bg-info/10 p-3" aria-labelledby="lead-next-step">
-          <div className="mb-2 flex items-start gap-2">
-            <Route className="mt-0.5 h-4 w-4 shrink-0 text-info" aria-hidden />
-            <div>
-              <p id="lead-next-step" className="text-xs font-semibold uppercase tracking-wider text-info">
-                Próximo passo recomendado
-              </p>
-              <p className="text-sm font-medium">
-                {claimable
-                  ? "Assuma o lead e fale com ele agora."
-                  : lead.funnel_stage === "no_response"
-                    ? "Tente um novo contato por outro canal."
-                    : LEAD_ROADMAP.find((step) => step.key === lead.funnel_stage)?.guidance
-                      ?? "Conduza o lead para o próximo passo da compra."}
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
+        {/* Próxima ação comercial numa frase só, sem caixa. */}
+        <p id="lead-next-step" className="flex items-start gap-1.5 text-sm text-muted-foreground">
+          <Route className="mt-0.5 h-4 w-4 shrink-0 text-info" aria-hidden />
+          <span>
+            <span className="sr-only">Próximo passo: </span>
+            {claimable
+              ? "Assuma o lead e fale com ele agora."
+              : lead.funnel_stage === "no_response"
+                ? "Tente um novo contato por outro canal."
+                : LEAD_ROADMAP.find((step) => step.key === lead.funnel_stage)?.guidance
+                  ?? "Conduza o lead para o próximo passo da compra."}
+          </span>
+        </p>
+
+        {/* Contato em destaque, Converter à direita e o resto no "⋯". */}
+        <div className="flex flex-wrap items-center gap-2">
           {claimable && (
             <Button size="sm" variant="success" onClick={attend}>
               <HandMetal className="h-4 w-4" /> Pegar lead
@@ -467,61 +479,60 @@ export default function LeadDetailModal({
             </Button>
           )}
           {!claimable && lead.phone && (
-            <Button size="sm" variant="outline" className="border-info/40" asChild onClick={contactClick}>
-              <a href={`tel:${lead.phone}`}><Phone className="h-4 w-4" /> Ligar</a>
+            <Button size="sm" variant="outline" className="w-9 px-0" asChild onClick={contactClick}>
+              <a href={`tel:${lead.phone}`} aria-label="Ligar" title="Ligar"><Phone className="h-4 w-4" /></a>
             </Button>
           )}
-          </div>
-        </section>
-
-        {/* Ações secundárias; contato e caminho de conversão ficam acima. */}
-        <div className="flex flex-wrap gap-2">
-          {podeRepassar && (
-            <Button size="sm" variant="outline" onClick={() => setRepassando(true)}>
-              <UserPlus className="h-4 w-4" /> Repassar lead
-            </Button>
-          )}
-          {podeReativar && (
-            <Button size="sm" variant="outline" onClick={() => setReativando(true)}>
-              <UserPlus className="h-4 w-4" /> Reativar e entregar a um corretor
-            </Button>
-          )}
-          {lead.email && (
-            <Button size="sm" variant="outline" asChild>
-              <a href={`mailto:${lead.email}`}><Mail className="h-4 w-4" /> E-mail</a>
+          {temMaisAcoes && (
+            <Button
+              size="sm" variant="outline" className="w-9 px-0"
+              aria-expanded={maisAcoes} aria-controls={maisAcoesId} title="Mais ações"
+              onClick={() => setMaisAcoes((aberto) => !aberto)}
+            >
+              <MoreHorizontal className="h-4 w-4" aria-hidden /><span className="sr-only">Mais ações</span>
             </Button>
           )}
           {/* `convert_lead_to_deal` exige dono, gestor do dono ou admin (0028):
               o mesmo `writable` da lista. Sem ele o sócio via o botão aceso,
               preenchia construtora e VGV e só então tomava 42501. */}
-          {writable && lead.status !== "converted" && !lead.converted_deal_id && (
-            <>
-              {/* Esqueceu de converter e criou o negócio à mão: liga pelo CPF, sem cadastro duplo. */}
-              <Button size="sm" variant="outline" className="sm:ml-auto" onClick={() => setVinculando(true)}>
-                <Link2 className="h-4 w-4" /> Vincular a negócio existente
-              </Button>
-              <Button size="sm" variant="success" onClick={() => onConvert(lead)}>
-                <ArrowRightCircle className="h-4 w-4" /> Converter
-              </Button>
-            </>
-          )}
-          {/* Encerrar com motivo: a saída que faltava. Sem ela o único jeito de
-              tirar o lead da conta dos atrasados era reagendar para sempre. */}
-          {writable && encerravel && (
-            <Button size="sm" variant="destructive" onClick={() => setClosing(true)}>
-              <XCircle className="h-4 w-4" /> Encerrar
+          {convertivel && (
+            <Button size="sm" variant="success" className="ml-auto" onClick={() => onConvert(lead)}>
+              <ArrowRightCircle className="h-4 w-4" /> Converter
             </Button>
           )}
         </div>
 
-        {/* Roadmap de conversão — os controles técnicos ficam nas abas abaixo. */}
-        {writable ? (
-          <LeadRoadmap current={lead.funnel_stage} onMove={moveTo} />
-        ) : (
-          <p className="rounded-xl border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-            Você acompanha este lead em modo leitura: mover de etapa, editar, comentar, anexar e
-            converter são do corretor responsável, do gestor da equipe dele e do administrador.
-          </p>
+        {maisAcoes && temMaisAcoes && (
+          <div id={maisAcoesId} className="flex flex-wrap gap-2 rounded-xl border border-border bg-muted/30 p-2">
+            {podeRepassar && (
+              <Button size="sm" variant="outline" onClick={() => setRepassando(true)}>
+                <UserPlus className="h-4 w-4" /> Repassar lead
+              </Button>
+            )}
+            {podeReativar && (
+              <Button size="sm" variant="outline" onClick={() => setReativando(true)}>
+                <UserPlus className="h-4 w-4" /> Reativar e entregar a um corretor
+              </Button>
+            )}
+            {lead.email && (
+              <Button size="sm" variant="outline" asChild>
+                <a href={`mailto:${lead.email}`}><Mail className="h-4 w-4" /> E-mail</a>
+              </Button>
+            )}
+            {/* Esqueceu de converter e criou o negócio à mão: liga pelo CPF, sem cadastro duplo. */}
+            {convertivel && (
+              <Button size="sm" variant="outline" onClick={() => setVinculando(true)}>
+                <Link2 className="h-4 w-4" /> Vincular a negócio existente
+              </Button>
+            )}
+            {/* Encerrar com motivo: a saída que faltava. Sem ela o único jeito de
+                tirar o lead da conta dos atrasados era reagendar para sempre. */}
+            {writable && encerravel && (
+              <Button size="sm" variant="destructive" onClick={() => setClosing(true)}>
+                <XCircle className="h-4 w-4" /> Encerrar
+              </Button>
+            )}
+          </div>
         )}
 
         {/* O formulário (as respostas do cliente) é a primeira coisa que o corretor
@@ -828,70 +839,77 @@ function LeadRoadmap({
 }) {
   const currentIndex = LEAD_ROADMAP.findIndex((step) => step.key === current);
   const awaitingReply = current === "no_response";
+  const labelOf = (key: LeadFunnelStage) => FUNNEL_STAGES.find((item) => item.key === key)?.label ?? key;
+  // Aguardando retorno não tem posição na barra: o corretor toca na etapa em
+  // que a conversa voltou, em vez de o "Avançar" chutar uma.
+  const next = currentIndex >= 0 ? LEAD_ROADMAP[currentIndex + 1] : undefined;
 
   return (
-    <section className="rounded-2xl border border-border bg-card/50 p-3" aria-labelledby="lead-roadmap-title">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 id="lead-roadmap-title" className="flex items-center gap-2 text-sm font-semibold">
-            <Route className="h-4 w-4 text-primary" aria-hidden /> Caminho até a conversão
-          </h3>
-          <p className="text-xs text-muted-foreground">Avance conforme a conversa acontecer — um passo de cada vez.</p>
-        </div>
-        {awaitingReply && (
-          <StatusBadge tone="warning" icon={AlertTriangle}>Aguardando retorno</StatusBadge>
-        )}
-      </div>
+    <section className="space-y-2" aria-labelledby="lead-roadmap-title">
+      <h3 id="lead-roadmap-title" className="sr-only">Caminho até a conversão</h3>
 
-      <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Modelo A (09/12/2026): as 7 caixas com texto viraram 7 segmentos.
+          Cada segmento continua sendo um botão que leva àquela etapa. */}
+      <ol className="flex gap-1">
         {LEAD_ROADMAP.map((step, index) => {
-          const stage = FUNNEL_STAGES.find((item) => item.key === step.key);
-          if (!stage) return null;
           const active = step.key === current;
           const done = currentIndex >= 0 && index < currentIndex;
+          const label = labelOf(step.key);
           return (
-            <li key={step.key}>
+            <li key={step.key} className="flex-1">
               <button
                 type="button"
                 onClick={() => void onMove(step.key)}
                 aria-current={active ? "step" : undefined}
-                className={cn(
-                  "h-full w-full rounded-xl border p-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  done && "border-success/30 bg-success/10",
-                  active && "border-success/70 bg-success/15 ring-1 ring-success/30",
-                  !done && !active && "border-border bg-background/60 hover:border-primary/40",
-                )}
+                title={`${index + 1}. ${label}`}
+                className="group flex h-6 w-full items-center rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <span className="flex items-center gap-2 text-xs font-semibold">
-                  <span className={cn(
-                    "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-xs",
-                    done || active ? "border-success bg-success text-success-foreground" : "border-border text-muted-foreground",
-                  )}>
-                    {done ? <Check className="h-3 w-3" aria-hidden /> : index + 1}
-                  </span>
-                  {stage.label}
-                </span>
-                <span className="mt-1.5 block text-xs leading-4 text-muted-foreground">{step.guidance}</span>
+                <span className={cn(
+                  "h-2 w-full rounded-full transition-colors",
+                  done || active ? "bg-success" : "bg-muted group-hover:bg-primary/40",
+                )} />
+                <span className="sr-only">{index + 1}. {label}</span>
               </button>
             </li>
           );
         })}
       </ol>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-        <p className="text-xs text-muted-foreground">
-          Não conseguiu falar? Marque a atenção sem perder o caminho comercial.
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-semibold" aria-live="polite">
+          {awaitingReply ? (
+            <span className="inline-flex items-center gap-1.5 text-warning">
+              <AlertTriangle className="h-4 w-4" aria-hidden /> Aguardando retorno
+            </span>
+          ) : currentIndex >= 0 ? (
+            <>
+              <span className="tabular-nums text-muted-foreground">{currentIndex + 1}/{LEAD_ROADMAP.length}</span>
+              {" · "}{labelOf(current)}
+            </>
+          ) : labelOf(current)}
         </p>
-        <Button
-          size="sm"
-          variant={awaitingReply ? "default" : "outline"}
-          className={cn("h-8 text-xs", !awaitingReply && "border-warning/40 text-warning hover:text-warning")}
-          onClick={() => void onMove("no_response")}
-        >
-          {awaitingReply && <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />}
-          Aguardando retorno
-        </Button>
+        <div className="flex items-center gap-1.5">
+          {!awaitingReply && (
+            <Button
+              size="sm" variant="ghost"
+              className="h-8 text-xs text-warning hover:text-warning"
+              title="Não conseguiu falar? Marque sem perder o caminho comercial."
+              onClick={() => void onMove("no_response")}
+            >
+              Aguardando retorno
+            </Button>
+          )}
+          {next && (
+            <Button size="sm" variant="outline" className="h-8" onClick={() => void onMove(next.key)}>
+              Avançar <ArrowRight className="h-4 w-4" aria-hidden />
+              <span className="sr-only">para {labelOf(next.key)}</span>
+            </Button>
+          )}
+        </div>
       </div>
+      {awaitingReply && (
+        <p className="text-xs text-muted-foreground">Quando o cliente responder, toque na etapa em que a conversa está.</p>
+      )}
     </section>
   );
 }
