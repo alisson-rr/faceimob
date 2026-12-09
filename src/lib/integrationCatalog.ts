@@ -212,6 +212,15 @@ export const INTEGRATION_SLOTS: IntegrationSlot[] = [
     ondePegar: { passos: "Gerenciador do WhatsApp › Configurações da conta: copie a Identificação da conta do WhatsApp Business (só números).", link: { url: "https://business.facebook.com/wa/manage/home/", rotulo: "Abrir o Gerenciador do WhatsApp" } },
   },
   {
+    provider: "meta",
+    label: "capi_qualidade",
+    title: "Meta — eventos de qualidade do lead (LeadQuente, Visita, Aprovado)",
+    envName: "META_CAPI_QUALIDADE",
+    usedBy: "meta-crm-events",
+    help: "Escreva ligado para enviar à Meta os eventos de qualidade do lead. Enquanto não estiver ligado, eles esperam na fila sem sair. Ligue só depois do teste no Gerenciador de Eventos.",
+    ondePegar: { passos: "Não vem da Meta: depois de ver LeadQuente, Visita e Aprovado chegando na aba Eventos de teste do conjunto de dados, grave a palavra ligado aqui." },
+  },
+  {
     provider: "relatorio",
     label: "api_token",
     title: "Relatório do Telegram — token da ponte",

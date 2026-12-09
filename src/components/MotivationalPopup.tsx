@@ -60,7 +60,11 @@ const iniciais = (nome: string) => nome.split(" ").map((p) => p[0]).slice(0, 2).
  * primeiro acesso do dia — a sessão dura dias, e o aniversariante não precisa
  * sair e entrar para ver o parabéns.
  */
-export function MotivationalPopup({ paused = false }: { paused?: boolean }) {
+export function MotivationalPopup({ paused = false, onAbertoChange }: {
+  paused?: boolean;
+  /** Avisa quem vem depois na fila de popups da entrada (temperatura do lead, 0377). */
+  onAbertoChange?: (aberto: boolean) => void;
+}) {
   const navigate = useNavigate();
   const { user, roles, isAdmin } = useAuth();
   const apelido = useMeuApelido();
@@ -115,6 +119,8 @@ export function MotivationalPopup({ paused = false }: { paused?: boolean }) {
       fireConfetti("rain");
     }
   }, [open, paused, temAniversario, pendentes]);
+
+  useEffect(() => { onAbertoChange?.(open); }, [open, onAbertoChange]);
 
   const Icon = souAniversariante ? Cake : msg.icon;
   const feirao = feiraoNoAr(hojeLocal());

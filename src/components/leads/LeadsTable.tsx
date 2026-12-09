@@ -7,6 +7,7 @@ import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { StatusBadge } from "@/components/shared";
+import { TemperaturaSelo } from "./Temperatura";
 import { dateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
@@ -188,6 +189,7 @@ const LeadRow = memo(function LeadRow({
           {/* Cronômetro neutro, igual ao funil e ao aviso de lead (lá o âmbar é
               o botão "Atender"). No último minuto vira alerta vermelho. */}
           <AttendCountdown lead={lead} />
+          <TemperaturaSelo temperatura={lead.temperatura} />
           {overdue && <StatusBadge tone="danger">Atrasado</StatusBadge>}
           {/* Um lead na 19ª volta era indistinguível de um lead novo: as duas
               linhas diziam só "Na fila". A volta é o que separa "acabou de

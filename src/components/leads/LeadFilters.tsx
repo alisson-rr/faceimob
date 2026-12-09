@@ -3,6 +3,7 @@ import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { LEAD_STATUSES, type DistributionGroup, type LeadSource } from "@/integrations/supabase/leads";
+import { TEMPERATURAS } from "@/integrations/supabase/temperatura";
 import type { PersonRecord } from "@/integrations/supabase/newSchema";
 import type { LeadFilterState } from "./model";
 
@@ -31,6 +32,7 @@ export function LeadFilters({
   const sourceId = useId();
   const brokerId = useId();
   const groupId = useId();
+  const temperaturaId = useId();
 
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -55,6 +57,20 @@ export function LeadFilters({
             {LEAD_STATUSES.map((status) => (
               <SelectItem key={status.value} value={status.value}>{status.label}</SelectItem>
             ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="sm:w-48">
+        <label htmlFor={temperaturaId} className="sr-only">Filtrar por temperatura</label>
+        <Select value={filters.temperatura ?? "todas"} onValueChange={(temperatura) => onChange({ ...filters, temperatura })}>
+          <SelectTrigger id={temperaturaId}><SelectValue placeholder="Temperatura" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="todas">Todas as temperaturas</SelectItem>
+            {TEMPERATURAS.map((t) => (
+              <SelectItem key={t.value} value={t.value}>{t.emoji} {t.label}</SelectItem>
+            ))}
+            <SelectItem value="sem">Sem temperatura</SelectItem>
           </SelectContent>
         </Select>
       </div>
