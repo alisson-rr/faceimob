@@ -360,7 +360,7 @@ security definer
 set search_path = public, pg_temp
 as $$
   select p.id,
-         coalesce(nullif(p.display_name, ''), p.full_name),
+         coalesce(nullif(p.nickname, ''), p.full_name),
          count(*) filter (where l.temperatura is null
                             and l.funnel_stage::text in ('first_contact', 'no_response')
                             and public.lead_na_etapa_desde(l.id) <= now() - interval '24 hours')::int,
@@ -372,7 +372,7 @@ as $$
    where l.status in ('attending', 'in_progress')
      and (public.is_admin() or public.has_any_role('manager', 'director'))
      and l.assigned_to in (select public.auth_visible_profiles())
-   group by p.id, p.display_name, p.full_name
+   group by p.id, p.nickname, p.full_name
    order by 3 desc, 2;
 $$;
 revoke all on function public.resumo_temperatura_por_corretor() from public, anon;
