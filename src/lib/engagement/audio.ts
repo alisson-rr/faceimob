@@ -84,13 +84,15 @@ const CATALOG: Record<SoundName, Preset> = {
     ],
     peak: 0.26,
   },
-  // Três toques ascendentes e distintos — precisa ser percebido mesmo com o
-  // corretor em outra tela, sem competir com a fanfarra de venda.
+  // Campainha "plim-plom" duas vezes (09/12/2026): precisa ser percebida com o
+  // corretor em outra tela e não confundir com a fanfarra da aprovação, que é
+  // um arpejo que sobe; esta alterna agudo e grave.
   leadNew: {
     notes: [
-      { freq: 783.99, at: 0, dur: 0.18 },
-      { freq: 987.77, at: 0.2, dur: 0.18 },
-      { freq: 1318.51, at: 0.4, dur: 0.28 },
+      { freq: 1318.51, at: 0, dur: 0.22 },
+      { freq: 1046.5, at: 0.24, dur: 0.34 },
+      { freq: 1318.51, at: 0.7, dur: 0.22 },
+      { freq: 1046.5, at: 0.94, dur: 0.45 },
     ],
     peak: 0.32,
   },

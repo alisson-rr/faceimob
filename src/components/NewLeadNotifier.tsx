@@ -4,13 +4,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "@/hooks/use-toast";
 import { avisarLead } from "@/components/ui/avisos";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { BellRing, ExternalLink, HandMetal, Timer } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { LeadNovoCartao } from "@/components/engagement/LeadNovoCartao";
 import { describeError } from "@/lib/supabaseError";
-import { claimLead, formatCountdown } from "@/integrations/supabase/leads";
+import { claimLead } from "@/integrations/supabase/leads";
 import { useCelebration } from "@/components/engagement/context";
 
 /** Só o que o payload do realtime entrega — não é o `LeadRecord` decorado. */
@@ -282,65 +278,15 @@ export default function NewLeadNotifier({ onPendingChange }: { onPendingChange?:
   const assigned = kind === "assigned";
 
   return (
-    <Dialog open={!!lead} onOpenChange={(v) => !v && setLead(null)}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <BellRing className="h-5 w-5 text-primary animate-pulse" />
-            {assigned ? "Lead atribuído a você!" : "Novo lead na fila"}
-          </DialogTitle>
-          <DialogDescription>
-            {assigned
-              ? "Assuma o lead e fale com ele agora pelo WhatsApp ou por ligação."
-              : "Um lead novo entrou na fila de distribuição."}
-          </DialogDescription>
-        </DialogHeader>
-        {lead && (
-          <div className="space-y-2 py-2">
-            <p className="text-lg font-semibold">{lead.full_name || "Sem nome"}</p>
-            <div className="flex flex-wrap gap-2 text-xs">
-              {(lead.campaign_name || lead.utm_source) && (
-                <Badge variant="outline">{lead.campaign_name || lead.utm_source}</Badge>
-              )}
-              {lead.form_id && <Badge variant="outline">📋 {lead.form_id}</Badge>}
-              {lead.phone && <Badge variant="outline">{lead.phone}</Badge>}
-            </div>
-            {/* Cronômetro neutro até o último minuto: âmbar é o botão "Atender
-                agora", e a mesma cor no relógio passava a significar duas
-                coisas no mesmo diálogo. No fim ele fica vermelho. */}
-            {assigned && secondsLeft !== null && (
-              <p className={cn(
-                "text-sm font-semibold flex items-center gap-1",
-                secondsLeft <= 60 ? "text-destructive" : "text-foreground",
-              )}>
-                <Timer className="h-4 w-4" />
-                {secondsLeft > 0
-                  ? `${formatCountdown(secondsLeft)} para atender antes de voltar à fila`
-                  : "Prazo estourado — o lead está voltando para a fila"}
-              </p>
-            )}
-            {/* 03/10/2026: corretor achava que abrir o lead já reservava. */}
-            {assigned && secondsLeft !== 0 && (
-              <p className="text-xs text-muted-foreground">
-                O lead só fica com você quando você clica em <strong className="text-foreground">"Atender"</strong>.
-                Abrir ou deixar para depois não segura o lead.
-              </p>
-            )}
-          </div>
-        )}
-        <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={() => setLead(null)}>Depois</Button>
-          {assigned ? (
-            <Button variant="highlight" onClick={attend} disabled={claiming || secondsLeft === 0}>
-              <HandMetal className="h-4 w-4 mr-1" /> {claiming ? "Pegando..." : "Pegar lead"}
-            </Button>
-          ) : podeAbrirLeads ? (
-            <Button onClick={() => { setLead(null); navigate("/leads"); }}>
-              <ExternalLink className="h-4 w-4 mr-1" /> Abrir leads
-            </Button>
-          ) : null}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <LeadNovoCartao
+      lead={lead}
+      assigned={assigned}
+      secondsLeft={secondsLeft}
+      claiming={claiming}
+      podeAbrirLeads={podeAbrirLeads}
+      onFechar={() => setLead(null)}
+      onPegar={attend}
+      onAbrirLeads={() => { setLead(null); navigate("/leads"); }}
+    />
   );
 }
