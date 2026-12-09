@@ -119,3 +119,26 @@ describe("cor do token", () => {
     expect(parseHslToken("214 72%")).toBeNull();
   });
 });
+
+describe("aprovação perdida (09/12/2026)", async () => {
+  const { marcaDepoisDe, desdeAprovacoesVistas, ultimasAprovacoes } = await import("./celebrations");
+
+  it("marca 1 ms depois, nas duas grafias de data do servidor", () => {
+    expect(marcaDepoisDe("2026-12-09 16:58:00.123456+00")).toBe("2026-12-09T16:58:00.124Z");
+    expect(marcaDepoisDe("2026-12-09T16:58:00.123456+00:00")).toBe("2026-12-09T16:58:00.124Z");
+    expect(marcaDepoisDe("lixo")).toBeNull();
+  });
+
+  it("busca desde a marca, mas nunca antes de 24 h", () => {
+    const agora = Date.parse("2026-12-09T20:00:00Z");
+    expect(desdeAprovacoesVistas(null, agora)).toBe("2026-12-08T20:00:00.000Z");
+    expect(desdeAprovacoesVistas("2026-12-01T00:00:00Z", agora)).toBe("2026-12-08T20:00:00.000Z");
+    expect(desdeAprovacoesVistas("2026-12-09T16:58:00.124Z", agora)).toBe("2026-12-09T16:58:00.124Z");
+  });
+
+  it("fica com os 5 negócios mais recentes, com todos os corretores de cada um", () => {
+    const ev = (n: number, p = "a") => ({ id: `${n}${p}`, profileId: p, refId: `n${n}` });
+    const lista = [1, 2, 3, 4, 5, 6].map((n) => ev(n)).concat(ev(6, "b"));
+    expect(ultimasAprovacoes(lista).map((e) => e.id)).toEqual(["2a", "3a", "4a", "5a", "6a", "6b"]);
+  });
+});

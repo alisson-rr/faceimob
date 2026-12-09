@@ -326,6 +326,24 @@ export async function lastSaleAt(): Promise<string | null> {
 }
 
 /**
+ * Aprovações (`aprovado`) depois de `since`, da mais antiga para a mais nova.
+ * É o que mostra o card de aprovação a quem não estava com o CRM aberto na hora.
+ */
+export async function listApprovalsSince(since: string): Promise<
+  { id: string; profile_id: string; ref_id: string | null; season_id: string; occurred_at: string }[]
+> {
+  const { data, error } = await supabase
+    .from("game_events")
+    .select("id,profile_id,ref_id,season_id,occurred_at")
+    .eq("event_code", "aprovado")
+    .gt("occurred_at", since)
+    .order("occurred_at", { ascending: true })
+    .limit(200);
+  if (error) throw dbError("game_events", error);
+  return data ?? [];
+}
+
+/**
  * Quantos NEGÓCIOS distintos fecharam depois de `since`.
  *
  * Conta `ref_id` distinto, não linhas: o trigger grava uma linha por corretor do
