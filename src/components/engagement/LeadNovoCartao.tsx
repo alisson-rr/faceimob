@@ -6,6 +6,11 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatCountdown } from "@/integrations/supabase/leads";
 
+/** Selo branco com escrita azul (09/12/2026), igual nos dois temas. */
+// Azul fixo da marca (o primário do tema claro): o do tema escuro é claro
+// demais sobre o branco e não passa de 3:1.
+const SELO = "border-white bg-white font-semibold text-[hsl(213_67%_40%)] [.light_&]:border-primary/30";
+
 export type LeadDoCartao = {
   full_name: string | null;
   phone: string | null;
@@ -79,13 +84,13 @@ export function LeadNovoCartao({
               transition={{ delay: 0.45 }}
               className="space-y-2"
             >
-              <p className="text-lg font-semibold">{lead.full_name || "Sem nome"}</p>
+              <p className="font-display text-xl font-bold text-highlight">{lead.full_name || "Sem nome"}</p>
               <div className="flex flex-wrap justify-center gap-2 text-xs">
                 {(lead.campaign_name || lead.utm_source) && (
-                  <Badge variant="outline">{lead.campaign_name || lead.utm_source}</Badge>
+                  <Badge variant="outline" className={SELO}>{lead.campaign_name || lead.utm_source}</Badge>
                 )}
-                {lead.form_id && <Badge variant="outline">📋 {lead.form_id}</Badge>}
-                {lead.phone && <Badge variant="outline">{lead.phone}</Badge>}
+                {lead.form_id && <Badge variant="outline" className={SELO}>📋 {lead.form_id}</Badge>}
+                {lead.phone && <Badge variant="outline" className={SELO}>{lead.phone}</Badge>}
               </div>
               {/* Cronômetro neutro até o último minuto: no fim ele fica vermelho. */}
               {assigned && secondsLeft !== null && (
