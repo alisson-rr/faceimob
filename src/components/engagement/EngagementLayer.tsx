@@ -35,6 +35,7 @@ import SaleCelebration from "@/components/SaleCelebration";
 import NewLeadNotifier from "@/components/NewLeadNotifier";
 import { MotivationalPopup } from "@/components/MotivationalPopup";
 import { LeadQueueNotifier } from "./LeadQueueNotifier";
+import { TemperaturaNaEntrada } from "@/components/leads/TemperaturaNaEntrada";
 
 /**
  * Camada de engajamento — o único lugar do app que toca som e solta confete.
@@ -137,6 +138,7 @@ export function EngagementLayer({ children }: { children: ReactNode }) {
   useLoadCustomSounds(Boolean(user));
   const profileId = user?.id ?? null;
   const [pendingLead, setPendingLead] = useState(false);
+  const [boasVindasAberto, setBoasVindasAberto] = useState(false);
   const queryClient = useQueryClient();
   // Ref e não dependência do efeito do canal: trocar papel não reassina.
   const ehCca = useRef(false);
@@ -619,9 +621,10 @@ export function EngagementLayer({ children }: { children: ReactNode }) {
           Sem conexão ao vivo — venda fechada agora não vai tocar. Reconectando…
         </div>
       )}
-      <MotivationalPopup paused={pendingLead} />
+      <MotivationalPopup paused={pendingLead} onAbertoChange={setBoasVindasAberto} />
       <NewLeadNotifier onPendingChange={setPendingLead} />
       <LeadQueueNotifier paused={pendingLead} />
+      <TemperaturaNaEntrada paused={pendingLead || boasVindasAberto} />
     </CelebrationContext.Provider>
   );
 }

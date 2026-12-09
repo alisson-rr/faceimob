@@ -8,6 +8,7 @@
 import { parseBrl } from "@/lib/format";
 import { contemTexto } from "@/lib/busca";
 import { isLeadOverdue, searchPhoneDigits, searchTerm, type LeadRecord } from "@/integrations/supabase/leads";
+import { passaTemperatura } from "@/integrations/supabase/temperatura";
 import type { AppRole } from "@/contexts/AuthContext";
 
 export type LeadFilterState = {
@@ -18,6 +19,8 @@ export type LeadFilterState = {
   broker: string;
   /** `all` · id do grupo de distribuição · `none` para lead sem grupo. */
   group: string;
+  /** Temperatura (0377): `todas` · `sem` · frio/morno/quente. Opcional: quem não usa, não filtra. */
+  temperatura?: string;
 };
 
 export const emptyLeadFilters: LeadFilterState = {
@@ -29,7 +32,8 @@ export const hasActiveFilter = (filters: LeadFilterState) =>
   || filters.status !== "all"
   || filters.source !== "all"
   || filters.broker !== "all"
-  || filters.group !== "all";
+  || filters.group !== "all"
+  || (filters.temperatura ?? "todas") !== "todas";
 
 /**
  * Um lead passa no filtro quando casa com a busca, o status e a origem.
@@ -70,7 +74,8 @@ export const matchesFilters = (lead: LeadRecord, filters: LeadFilterState): bool
   const matchGroup = filters.group === "all"
     || lead.distribution_group_id === filters.group
     || (filters.group === "none" && !lead.distribution_group_id);
-  return matchSearch && matchStatus && matchSource && matchBroker && matchGroup;
+  return matchSearch && matchStatus && matchSource && matchBroker && matchGroup
+    && passaTemperatura(lead, filters.temperatura ?? "todas");
 };
 
 export type LeadMetrics = {

@@ -42,6 +42,8 @@ import { VincularNegocioDialog } from "@/components/leads/VincularNegocioDialog"
 import { RespostasDoSdrIa } from "@/components/leads/RespostasDoSdrIa";
 import { AnuncioDialog } from "@/components/anuncios/AnuncioDialog";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
+import { BotoesDeTemperatura, TemperaturaPopup, TemperaturaSelo } from "@/components/leads/Temperatura";
+import { listarLeadsSemTemperatura } from "@/integrations/supabase/temperatura";
 
 type EditableField = "full_name" | "phone" | "email" | "document";
 
@@ -108,6 +110,21 @@ export default function LeadDetailModal({
   }, [askNextAction]);
   // Mensagem pronta antes de abrir o WhatsApp (03/10/2026).
   const [whatsappAberto, setWhatsappAberto] = useState(false);
+  // "Como está esse lead?" (0377): lead meu, há mais de 2 h em conversa ou
+  // aguardando retorno, sem temperatura. Quem decide é o banco.
+  const [perguntarTemperatura, setPerguntarTemperatura] = useState(false);
+  const leadIdAberto = open ? lead?.id ?? null : null;
+  const perguntaCabe = Boolean(lead && !lead.temperatura && lead.assigned_to === profileId
+    && (lead.funnel_stage === "first_contact" || lead.funnel_stage === "no_response"));
+  useEffect(() => {
+    setPerguntarTemperatura(false);
+    if (!leadIdAberto || !perguntaCabe) return;
+    let vivo = true;
+    listarLeadsSemTemperatura(leadIdAberto)
+      .then((r) => { if (vivo && r.length > 0) setPerguntarTemperatura(true); })
+      .catch(() => undefined);
+    return () => { vivo = false; };
+  }, [leadIdAberto, perguntaCabe]);
   const [anuncioAberto, setAnuncioAberto] = useState(false);
   const [pegarAberto, setPegarAberto] = useState(false);
   const [pegoAgora, setPegoAgora] = useState<string | null>(null);
@@ -422,6 +439,16 @@ export default function LeadDetailModal({
             Você acompanha este lead em modo leitura: mover de etapa, editar, comentar, anexar e
             converter são do corretor responsável, do gestor da equipe dele e do administrador.
           </p>
+        )}
+
+        {writable && (
+          <section className="flex flex-wrap items-center gap-2" aria-label="Temperatura do lead">
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Temperatura</span>
+            <TemperaturaSelo temperatura={lead.temperatura} />
+            <div className="ml-auto w-full sm:w-72">
+              <BotoesDeTemperatura leadId={lead.id} atual={lead.temperatura} compacto onMarcado={() => onStageChanged?.()} />
+            </div>
+          </section>
         )}
 
         {/* Próxima ação comercial numa frase só, sem caixa. */}
@@ -792,6 +819,10 @@ export default function LeadDetailModal({
       {anuncioAberto && lead.ad_id && (
         <AnuncioDialog adId={lead.ad_id} titulo={lead.campaign_name} onClose={() => setAnuncioAberto(false)} />
       )}
+      <TemperaturaPopup
+        lead={perguntarTemperatura && open ? { id: lead.id, nome: lead.name } : null}
+        onResolvido={() => { setPerguntarTemperatura(false); onStageChanged?.(); }}
+      />
     </Dialog>
   );
 }

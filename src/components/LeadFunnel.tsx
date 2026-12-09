@@ -27,6 +27,8 @@ import { FilaEmFormacao } from "@/components/checkin/FilaEmFormacao";
 import { AttendCountdown } from "@/components/leads/LeadsTable";
 import { sameLeadProps } from "@/components/leads/sameLeadProps";
 import { NextActionDialog } from "@/components/leads/NextActionDialog";
+import { TemperaturaSelo } from "@/components/leads/Temperatura";
+import { passaTemperatura, TEMPERATURAS } from "@/integrations/supabase/temperatura";
 import {
   claimLead, FUNNEL_STAGES, funnelStageLabel, isLeadOverdue, searchPhoneDigits,
   canClaim, leadSourceTone,
@@ -158,6 +160,8 @@ export default function LeadFunnel({
   );
   // Filtro por origem (26/11/2026). "IA 3C" junta o que a IA entregou, de qualquer origem.
   const [origem, setOrigem] = useState("todas");
+  // Temperatura (0377): "todas", "sem" ou frio/morno/quente.
+  const [temperatura, setTemperatura] = useState("todas");
   const origens = useMemo(
     () => [...new Set(leads.map((lead) => lead.source).filter((s): s is string => Boolean(s)))]
       .sort((a, b) => a.localeCompare(b, "pt-BR")),
@@ -179,6 +183,7 @@ export default function LeadFunnel({
     const digitos = searchPhoneDigits(busca);
     for (const lead of leads) {
       if (origem === "ia-3c" ? !ids3c.has(lead.id) : origem !== "todas" && lead.source !== origem) continue;
+      if (!passaTemperatura(lead, temperatura)) continue;
       if (termo && !semAcento(lead.name).includes(termo)
           && !(digitos && (lead.phone ?? "").replace(/\D/g, "").includes(digitos))) continue;
       const encerrado = ["lost", "discarded", "converted"].includes(lead.status);
@@ -188,7 +193,7 @@ export default function LeadFunnel({
       (groups[key] ||= []).push(lead);
     }
     return groups;
-  }, [leads, busca, origem, ids3c, colunas, emPeriodo]);
+  }, [leads, busca, origem, temperatura, ids3c, colunas, emPeriodo]);
 
   // "Atrasado" é a definição do banco (`overdue_lead_count`): próxima ação
   // vencida. É essa conta que bloqueia o check-in, então a tela usa a mesma.
@@ -313,6 +318,15 @@ export default function LeadFunnel({
           <option value="todas">Todas as origens</option>
           <option value="ia-3c">IA 3C ({num(total3c)})</option>
           {origens.map((o) => <option key={o} value={o}>{o}</option>)}
+        </select>
+        <select
+          value={temperatura} onChange={(e) => setTemperatura(e.target.value)}
+          aria-label="Filtrar o funil por temperatura"
+          className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+        >
+          <option value="todas">Todas as temperaturas</option>
+          {TEMPERATURAS.map((t) => <option key={t.value} value={t.value}>{t.emoji} {t.label}</option>)}
+          <option value="sem">Sem temperatura</option>
         </select>
         <Button
           type="button" size="sm" variant={origem === "ia-3c" ? "default" : "outline"} className="h-8 text-xs"
@@ -584,6 +598,7 @@ const LeadCardMini = memo(function LeadCardMini({
         {/* Cronômetro neutro, como o do NewLeadNotifier: o âmbar deste cartão é
             o botão "Atender". No último minuto vira alerta vermelho. */}
         <AttendCountdown lead={lead} />
+        <TemperaturaSelo temperatura={lead.temperatura} />
         {overdue && <StatusBadge tone="danger" icon={AlertTriangle}>Atrasado</StatusBadge>}
         {inactive && !overdue && <StatusBadge tone="warning" icon={AlertTriangle}>Inativo</StatusBadge>}
         {number && (

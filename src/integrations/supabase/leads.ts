@@ -201,6 +201,9 @@ export type LeadRecord = {
   roulette_misses: number;
   /** BSUID do WhatsApp (0335): sem telefone, o corretor atende pelo chat do CRM. */
   whatsapp_user_id?: string | null;
+  /** Frio, morno ou quente, marcado pelo corretor (0377). */
+  temperatura?: "frio" | "morno" | "quente" | null;
+  temperatura_em?: string | null;
   /** Recebido antes do recomeço da base (0187): não conta como atrasado nem trava o check-in. */
   antes_do_recomeco?: boolean;
 
@@ -507,6 +510,7 @@ const LEAD_COLUNAS_DA_LISTA = [
   "funnel_stage", "assigned_to", "assigned_at", "attend_deadline", "first_contact_at", "last_activity_at",
   "next_action_at", "sdr_qualified_at", "converted_at", "lost_reason", "lost_at", "notes", "created_at",
   "updated_at", "converted_deal_id", "roulette_misses", "ultimo_corretor_id", "whatsapp_user_id",
+  "temperatura", "temperatura_em",
 ].join(",");
 
 /** O `raw_payload` de um lead, que a lista não traz. */

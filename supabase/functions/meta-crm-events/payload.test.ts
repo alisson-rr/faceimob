@@ -95,3 +95,26 @@ describe("LeadConfirmado (0322)", () => {
     expect(corpoDoLote([], "tok", "TEST123")).toContain('"test_event_code":"TEST123"');
   });
 });
+
+describe("eventos de qualidade (0377)", () => {
+  const lead = "11111111-2222-3333-4444-555555555555";
+
+  it.each(["LeadQuente", "Visita", "Aprovado"])("%s do formulário: system_generated, lead_id da Meta e event_id = lead + nome", async (nome) => {
+    const evento = await eventoParaMeta({ ...base, id: "fila-1", event_name: nome, lead_id: lead });
+    expect(evento).toMatchObject({ event_name: nome, action_source: "system_generated", event_id: `${lead}:${nome}` });
+    expect(evento?.user_data).toMatchObject({ lead_id: "1234567890123456789" });
+    expect(evento?.user_data.ph).toEqual([await sha256("5551999998888")]);
+  });
+
+  it("LeadQuente do clique-para-WhatsApp sai com ctwa_clid e o mesmo event_id", async () => {
+    const fila = { ...base, event_name: "LeadQuente", leadgen_id: null, email: null, ctwa_clid: "ARAk", lead_id: lead };
+    expect(ehDoWhatsapp(fila)).toBe(true);
+    const evento = await eventoParaMeta(fila, { wabaId: "123456" });
+    expect(evento).toMatchObject({ action_source: "business_messaging", event_id: `${lead}:LeadQuente` });
+    expect(evento?.user_data).toMatchObject({ ctwa_clid: "ARAk", whatsapp_business_account_id: "123456" });
+  });
+
+  it("sem leadgen_id nem ctwa_clid não monta: não há como a Meta casar", async () => {
+    expect(await eventoParaMeta({ ...base, event_name: "Aprovado", leadgen_id: null, lead_id: lead })).toBeNull();
+  });
+});

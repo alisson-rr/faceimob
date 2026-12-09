@@ -25,19 +25,25 @@ Deno.serve(async (req) => {
   const denied = await requireServiceRole(req, corsHeaders);
   if (denied) return denied;
 
-  const [token, conjunto, wabaId] = await Promise.all([
+  const [token, conjunto, wabaId, qualidade] = await Promise.all([
     getSecret('META_CAPI_ACCESS_TOKEN'),
     getSecret('META_CAPI_DATASET_ID'),
     // 0322: só o LeadConfirmado do clique-para-WhatsApp usa. Sem ele, esses
     // eventos esperam na fila e o resto segue normal.
     getSecret('META_WHATSAPP_BUSINESS_ACCOUNT_ID'),
+    // 0377: LeadQuente, Visita e Aprovado só saem depois do teste com
+    // test_event_code. Desligados, esperam na fila sem gastar tentativa.
+    getSecret('META_CAPI_QUALIDADE'),
   ]);
   if (!token || !conjunto || !/^[0-9]+$/.test(conjunto)) {
     return json({ skipped: 'cadastre o token e o conjunto de dados da API de Conversões em Integrações' });
   }
 
   const supabase = serviceClient();
-  const { data, error } = await supabase.rpc('meta_crm_reservar', { p_limite: 200 });
+  const { data, error } = await supabase.rpc('meta_crm_reservar', {
+    p_limite: 200,
+    p_incluir_qualidade: qualidade?.trim().toLowerCase() === 'ligado',
+  });
   if (error) {
     console.error('meta-crm-events: reserva falhou —', error.message);
     return json({ error: 'reserva falhou' }, 500);

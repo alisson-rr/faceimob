@@ -8,6 +8,7 @@
  *   deno run --allow-env --allow-net scripts/meta-capi-teste.ts            # só mostra o payload
  *   deno run --allow-env --allow-net scripts/meta-capi-teste.ts --enviar   # envia ao Test Events
  *   ... --whatsapp   # monta o evento do clique-para-WhatsApp em vez do formulário
+ *   ... --evento=LeadQuente   # 0377: LeadQuente, Visita ou Aprovado no lugar do LeadConfirmado
  *
  * Lê do ambiente (nunca de arquivo): META_CAPI_ACCESS_TOKEN, META_CAPI_DATASET_ID,
  * META_TEST_EVENT_CODE e, com --whatsapp, META_WHATSAPP_BUSINESS_ACCOUNT_ID.
@@ -17,16 +18,18 @@ import { META_GRAPH } from "../supabase/functions/_shared/metaGraph.ts";
 
 const enviar = Deno.args.includes("--enviar");
 const whatsapp = Deno.args.includes("--whatsapp");
+const nome = Deno.args.find((a) => a.startsWith("--evento="))?.slice("--evento=".length) || LEAD_CONFIRMADO;
 const env = (k: string) => Deno.env.get(k)?.trim() || "";
 
 const evento = await eventoParaMeta({
   id: crypto.randomUUID(),
-  event_name: LEAD_CONFIRMADO,
+  event_name: nome,
   event_time: new Date().toISOString(),
   leadgen_id: whatsapp ? null : "100000000000001",
   phone: "5511900000000",
   email: whatsapp ? null : "teste@exemplo.test",
   ctwa_clid: whatsapp ? "TESTE_CTWA_CLID" : null,
+  lead_id: crypto.randomUUID(),
 }, { wabaId: env("META_WHATSAPP_BUSINESS_ACCOUNT_ID") || (enviar ? "" : "0") });
 
 if (!evento) {

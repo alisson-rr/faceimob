@@ -23,6 +23,7 @@ import {
   useLeads, useLeadsRealtime, useNowTicker, useWhatsappTemplates,
   type LeadDialogState, type LeadPermissions, type LeadRowActions,
 } from "@/components/leads";
+import { ResumoTemperaturaCard } from "@/components/leads/ResumoTemperaturaCard";
 import {
   canWriteLead, distributeQueuedLead, getLeadById, isLeadOverdue, isLeadUnattended, LEADS_PAGE_SIZE, OPEN_LEAD_STATUSES,
   type LeadRecord,
@@ -476,6 +477,8 @@ export default function Leads() {
                 onReschedule={(lead) => openDialog({ nextAction: lead })}
                 onCloseLead={(lead) => openDialog({ close: lead })}
               />
+
+              {verPorCorretor && <ResumoTemperaturaCard />}
 
               </TabsContent>
 

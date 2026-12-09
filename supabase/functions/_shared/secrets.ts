@@ -49,6 +49,7 @@ export const SECRET_SLOTS = {
   // 0322: id da conta do WhatsApp Business, para o LeadConfirmado do
   // clique-para-WhatsApp (`action_source: business_messaging`). Opcional.
   META_WHATSAPP_BUSINESS_ACCOUNT_ID: { provider: "meta", label: "whatsapp_business_account_id" },
+  META_CAPI_QUALIDADE: { provider: "meta", label: "capi_qualidade" },
   VOICE_AI_WEBHOOK_SECRET: { provider: "voice_ai", label: "webhook_secret" },
   // Token só da ponte do relatório do Telegram (`relatorio-qualidade-campanhas`):
   // dá acesso de LEITURA às contagens por campanha, nunca à service role.

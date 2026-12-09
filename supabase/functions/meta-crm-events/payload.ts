@@ -22,6 +22,8 @@ export type EventoDaFila = {
   email: string | null;
   /** Clique do anúncio clique-para-WhatsApp (0254/0322), ou null. */
   ctwa_clid?: string | null;
+  /** Lead do CRM (0377): forma o `event_id` dos eventos de qualidade. */
+  lead_id?: string | null;
 };
 
 type UserDataHash = { ph?: string[]; em?: string[] };
@@ -30,7 +32,7 @@ export type EventoCrm = {
   event_name: string;
   event_time: number;
   action_source: "system_generated";
-  /** Só no `LeadConfirmado`: o id da fila, para a Meta deduplicar reenvio. */
+  /** `LeadConfirmado`: o id da fila; qualidade (0377): lead + nome. A Meta deduplica por ele. */
   event_id?: string;
   /** `lead_id` fica em texto aqui: `corpoDoLote` o escreve como número. */
   user_data: { lead_id: string } & UserDataHash;
@@ -51,6 +53,21 @@ export type EventoMeta = EventoCrm | EventoWhatsapp;
 export const ORIGEM_DO_LEAD = "Faceimob CRM";
 export const LEAD_CONFIRMADO = "LeadConfirmado";
 
+/**
+ * 0377 · qualidade do lead: marcado Quente, chegou em Visita combinada,
+ * aprovado na CCA. Saem só com o segredo META_CAPI_QUALIDADE = 'ligado'.
+ */
+export const EVENTOS_DE_QUALIDADE = ["LeadQuente", "Visita", "Aprovado"] as const;
+const ehDeQualidade = (nome: string) => (EVENTOS_DE_QUALIDADE as readonly string[]).includes(nome);
+
+/** Casa por clique do WhatsApp: o LeadConfirmado (0322) e os de qualidade (0377). */
+const aceitaWhatsapp = (nome: string) => nome === LEAD_CONFIRMADO || ehDeQualidade(nome);
+
+/** Id estável do evento: o mesmo lead e o mesmo nome nunca contam duas vezes na Meta. */
+export function idDoEvento(e: EventoDaFila): string {
+  return ehDeQualidade(e.event_name) && e.lead_id ? `${e.lead_id}:${e.event_name}` : e.id;
+}
+
 export async function sha256(texto: string): Promise<string> {
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto));
   return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -69,7 +86,7 @@ const temLeadgen = (e: EventoDaFila) => !!e.leadgen_id && /^[0-9]{6,}$/.test(e.l
 
 /** O evento é do clique-para-WhatsApp (sem Lead Ads, com `ctwa_clid`). */
 export const ehDoWhatsapp = (e: EventoDaFila) =>
-  e.event_name === LEAD_CONFIRMADO && !temLeadgen(e) && !!e.ctwa_clid?.trim();
+  aceitaWhatsapp(e.event_name) && !temLeadgen(e) && !!e.ctwa_clid?.trim();
 
 /**
  * `null` quando o evento não tem como ser casado: sem `leadgen_id` numérico e,
@@ -89,14 +106,14 @@ export async function eventoParaMeta(
       user_data: { lead_id: e.leadgen_id as string, ...(await hashes(e)) },
       custom_data: { event_source: "crm", lead_event_source: ORIGEM_DO_LEAD },
     };
-    if (e.event_name === LEAD_CONFIRMADO) evento.event_id = e.id;
+    if (aceitaWhatsapp(e.event_name)) evento.event_id = idDoEvento(e);
     return evento;
   }
   if (ehDoWhatsapp(e) && opts.wabaId && /^[0-9]+$/.test(opts.wabaId)) {
     return {
       event_name: e.event_name,
       event_time,
-      event_id: e.id,
+      event_id: idDoEvento(e),
       action_source: "business_messaging",
       messaging_channel: "whatsapp",
       user_data: {
