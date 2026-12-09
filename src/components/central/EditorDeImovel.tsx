@@ -97,6 +97,16 @@ function Formulario({ id, inicial, construtoras, onFechar, onCriado }: {
     onChange: (e: { target: { value: string } }) => set(k, e.target.value || null),
   });
 
+  // Hero (0378): só entra imóvel com foto de capa (a primeira da galeria).
+  const fotos = useQuery({ queryKey: ["central", "imovel-fotos", id], queryFn: () => listarFotos(id as string), enabled: Boolean(id) });
+  const marcarHero = (v: boolean) => {
+    if (v && (!id || (fotos.data && fotos.data.length === 0))) {
+      toast({ variant: "destructive", title: "Este imóvel ainda não tem foto de capa. Suba uma foto antes de mostrar no hero." });
+      return;
+    }
+    set("mostrar_no_hero", v);
+  };
+
   const enviar = () => {
     if (!ficha.title.trim() || !ficha.city.trim() || !ficha.code.trim()) {
       toast({ variant: "destructive", title: "Preencha nome, código e cidade." });
@@ -202,6 +212,22 @@ function Formulario({ id, inicial, construtoras, onFechar, onCriado }: {
             <Switch checked={ficha[k]} onCheckedChange={(v) => set(k, v)} /> {rotulo}
           </label>
         ))}
+        <label className="inline-flex items-center gap-2 text-sm">
+          <Switch checked={ficha.mostrar_no_hero} onCheckedChange={marcarHero} /> Mostrar no hero
+        </label>
+        {ficha.mostrar_no_hero && (
+          <label className="inline-flex items-center gap-2 text-sm" htmlFor="im-ordem-hero">
+            Ordem no hero
+            <Input
+              id="im-ordem-hero" type="number" min={1} max={99} step={1} inputMode="numeric" className="w-20"
+              value={ficha.ordem_hero ?? ""}
+              onChange={(e) => {
+                const n = e.target.value === "" ? null : Math.trunc(Number(e.target.value));
+                if (n === null || (n >= 1 && n <= 99)) set("ordem_hero", n);
+              }}
+            />
+          </label>
+        )}
         <Button className="ml-auto" onClick={enviar} disabled={salvar.isPending}>
           <Save className="h-4 w-4" /> {salvar.isPending ? "Salvando…" : id ? "Salvar" : "Criar imóvel"}
         </Button>

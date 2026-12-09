@@ -78,4 +78,14 @@ describe("cadastro de imóvel no CRM", () => {
     expect(h.salvar).toHaveBeenCalledWith(null, expect.objectContaining({ title: "Solar", city: "Canoas", code: "FI-042" }), expect.anything());
     expect(onCriado).toHaveBeenCalledWith("novo-id");
   });
+
+  it("Mostrar no hero sem foto de capa avisa e não marca (0378)", async () => {
+    await abrirNovo();
+    const chave = [...el.querySelectorAll("label")].find((l) => l.textContent?.includes("Mostrar no hero"))?.querySelector<HTMLButtonElement>("[role=switch]");
+    expect(chave).toBeTruthy();
+    await act(async () => chave?.click());
+    expect(h.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: "destructive", title: expect.stringContaining("foto de capa") }));
+    expect(chave?.getAttribute("aria-checked")).toBe("false");
+    expect(campo("im-ordem-hero")).toBeNull();
+  });
 });

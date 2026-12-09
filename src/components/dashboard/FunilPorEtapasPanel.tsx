@@ -175,7 +175,7 @@ function Grupo({ titulo, itens, cor }: { titulo: string; itens: ItemDaEtapa[]; c
 
 function Conteudo({ dados }: { dados: FunilPorEtapas }) {
   const etapas = etapasDoFunil(dados);
-  const [, documentos, envios, aprovados, vendas] = etapas;
+  const [leads, documentos, envios, aprovados, vendas] = etapas;
   const producao = somaDos(dados.documentos.producao);
   const legado = somaDos(dados.documentos.legado);
   const verde = tone("success");
@@ -195,6 +195,7 @@ function Conteudo({ dados }: { dados: FunilPorEtapas }) {
   };
 
   const conversoes: { titulo: string; etapa: Etapa; valor: string; nota: string }[] = [
+    { titulo: "Leads", etapa: leads, valor: num(leads.total), nota: "total de leads do mês · base do funil" },
     { titulo: "Documentos", etapa: documentos, valor: num(documentos.total), nota: "sem meta · vem de um mês para o outro" },
     { titulo: "Lead → envio p/ análise", etapa: envios, valor: pct(envios.taxa), nota: "% frente a leads" },
     { titulo: "Envio → aprovado", etapa: aprovados, valor: pct(aprovados.taxa), nota: "% frente a envios do mês" },
@@ -203,7 +204,7 @@ function Conteudo({ dados }: { dados: FunilPorEtapas }) {
 
   return (
     <>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {conversoes.map((c) => {
           const ic = ICONE_DA_CONVERSAO[c.etapa.chave];
           return (
@@ -220,6 +221,8 @@ function Conteudo({ dados }: { dados: FunilPorEtapas }) {
                       <span className="selo-relevo rounded-full border px-3 py-1 text-sm font-semibold" style={{ color: verde, borderColor: verde, background: tone("success", 0.2) }}>Produção ({num(producao)})</span>
                       <span className="selo-relevo rounded-full border px-3 py-1 text-sm font-semibold" style={{ color: amarelo, borderColor: amarelo, background: tone("warning", 0.2) }}>Legado ({num(legado)})</span>
                     </span>
+                  ) : c.etapa.chave === "leads" ? (
+                    <span className="selo-relevo rounded-full border px-3 py-1 text-sm font-semibold" style={{ color: "#7DB4FF", borderColor: "#4B95FF", background: "rgb(75 149 255 / 0.2)" }}>100%</span>
                   ) : <Selo etapa={c.etapa} />}
                 </div>
                 <p className="mt-2 text-xs text-muted-foreground">{c.nota}</p>

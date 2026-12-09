@@ -36,6 +36,9 @@ export type FichaDoImovel = {
   is_mcmv: boolean;
   featured: boolean;
   active: boolean;
+  /** Slides do hero do site (0378): marcado, ativo e com capa, pela ordem. */
+  mostrar_no_hero: boolean;
+  ordem_hero: number | null;
   amenities: string[];
   differentials: string[];
   video_url: string | null;
@@ -54,7 +57,7 @@ export type FotoDoImovel = { id: string; url: string; storage_path: string | nul
 const COLUNAS =
   "code,slug,title,subtitle,description,city,neighborhood,state,address,price,price_from,monthly_installment," +
   "down_payment,subsidy_estimate,bedrooms,bathrooms,parking_spots,area_sqm,status,delivery_date,developer," +
-  "is_mcmv,featured,active,amenities,differentials,video_url,tour_url,highlight_text,seo_title,seo_description," +
+  "is_mcmv,featured,active,mostrar_no_hero,ordem_hero,amenities,differentials,video_url,tour_url,highlight_text,seo_title,seo_description," +
   "book_url,book_path";
 
 const NUMERICOS = ["price", "price_from", "monthly_installment", "down_payment", "subsidy_estimate", "area_sqm"] as const;
@@ -64,7 +67,7 @@ export const fichaVazia = (code: string): FichaDoImovel => ({
   address: null, price: null, price_from: null, monthly_installment: null, down_payment: null,
   subsidy_estimate: null, bedrooms: null, bathrooms: null, parking_spots: null, area_sqm: null,
   status: "lancamento", delivery_date: null, developer: null, is_mcmv: false, featured: false, active: true,
-  amenities: [], differentials: [], video_url: null, tour_url: null, highlight_text: null, seo_title: null,
+  mostrar_no_hero: false, ordem_hero: null, amenities: [], differentials: [], video_url: null, tour_url: null, highlight_text: null, seo_title: null,
   seo_description: null, book_url: null, book_path: null,
 });
 
