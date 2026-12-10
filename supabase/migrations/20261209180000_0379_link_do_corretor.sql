@@ -135,7 +135,7 @@ begin
     new.phone,
     new.phone,
     nullif(new.email, ''),
-    case when v_corretor is not null then 'assigned' else 'queued' end,
+    (case when v_corretor is not null then 'assigned' else 'queued' end)::public.lead_status,
     'new',
     v_source,
     'site',
