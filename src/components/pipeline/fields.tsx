@@ -8,10 +8,10 @@ import { cn } from "@/lib/utils";
 /**
  * Legibilidade dos campos (10/12/2026, opção C): os corretores não enxergavam
  * o que estava escrito (texto de 12 px, fino). Rótulo dourado em caixa alta e
- * valor maior, em negrito, sobre fundo destacado com faixa dourada à esquerda.
+ * valor em text-base (16 px), em negrito, sobre fundo destacado com faixa dourada à esquerda.
  */
 const ROTULO = "text-xs font-semibold uppercase tracking-wide text-gold";
-const CAMPO = "mt-1 border-l-[3px] border-l-gold bg-secondary text-[15px] font-semibold text-foreground md:text-[15px]";
+const CAMPO = "mt-1 border-l-[3px] border-l-gold bg-secondary text-base font-semibold text-foreground md:text-base";
 
 /**
  * Campos do formulário de negócio.
