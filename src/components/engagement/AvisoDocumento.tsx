@@ -1,10 +1,16 @@
 import { MotionConfig, motion } from "framer-motion";
 import { FileSearch, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { toast } from "@/components/ui/sonner";
+import { avisoEmCartao } from "./avisoEmCartao";
 
-/** Avisos de documentação enviada (10/12/2026): conferência da liderança e dossiê na esteira da CCA. */
-export const KINDS_DE_DOCUMENTO = new Set(["document_review_requested", "cca_pending"]);
+/**
+ * Avisos de documentação (10/12/2026): enviada para conferência, aprovada e
+ * enviada ao CCA, e dossiê na esteira da CCA. O nome do evento sai do título.
+ */
+export const KINDS_DE_DOCUMENTO = new Set(["document_review_requested", "document_review_approved", "cca_pending"]);
+
+/** Só a conferência pede ação de conferir; os outros só abrem o negócio. */
+export const rotuloDoBotao = (kind: string) => (kind === "document_review_requested" ? "Conferir" : "Abrir");
 
 /** "Análise enviada para conferência: FULANA" → evento e cliente; sem ":" fica tudo no evento. */
 export function partesDoTitulo(titulo: string) {
@@ -20,9 +26,10 @@ export function linhasDoCorpo(corpo?: string) {
 
 const VERDE_AGUA = "hsl(160 69% 37%)";
 
-function AvisoDocumento({ titulo, corpo, onAbrir, onFechar }: {
+function AvisoDocumento({ titulo, corpo, botao, onAbrir, onFechar }: {
   titulo: string;
   corpo?: string;
+  botao: string;
   onAbrir: () => void;
   onFechar: () => void;
 }) {
@@ -32,7 +39,7 @@ function AvisoDocumento({ titulo, corpo, onAbrir, onFechar }: {
       <div
         role="status"
         style={{ borderColor: VERDE_AGUA }}
-        className="relative w-[356px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border bg-card p-4 text-card-foreground shadow-2xl"
+        className="relative w-full overflow-hidden rounded-2xl border bg-card p-5 text-card-foreground shadow-2xl"
       >
         <button
           type="button" onClick={onFechar} aria-label="Fechar aviso"
@@ -63,7 +70,7 @@ function AvisoDocumento({ titulo, corpo, onAbrir, onFechar }: {
         <div className="mt-3 flex justify-end gap-2">
           <Button size="sm" variant="outline" onClick={onFechar}>Depois</Button>
           <Button size="sm" onClick={onAbrir} style={{ backgroundColor: VERDE_AGUA }} className="text-white hover:opacity-90">
-            Conferir
+            {botao}
           </Button>
         </div>
         <motion.div
@@ -79,12 +86,12 @@ function AvisoDocumento({ titulo, corpo, onAbrir, onFechar }: {
 }
 
 /** Aviso de documentação enviada, no canto e sem travar a tela, some em 12 s. */
-export function avisarDocumento(titulo: string, corpo: string | undefined, abrir: () => void) {
-  return toast.custom((id) => (
+export function avisarDocumento(titulo: string, corpo: string | undefined, abrir: () => void, botao = "Abrir") {
+  return avisoEmCartao((fechar) => (
     <AvisoDocumento
-      titulo={titulo} corpo={corpo}
-      onFechar={() => toast.dismiss(id)}
-      onAbrir={() => { toast.dismiss(id); abrir(); }}
+      titulo={titulo} corpo={corpo} botao={botao}
+      onFechar={fechar}
+      onAbrir={() => { fechar(); abrir(); }}
     />
-  ), { duration: 12_000 });
+  ), 12_000);
 }

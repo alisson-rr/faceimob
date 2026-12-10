@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KINDS_DE_DOCUMENTO, linhasDoCorpo, partesDoTitulo } from "./AvisoDocumento";
+import { KINDS_DE_DOCUMENTO, linhasDoCorpo, partesDoTitulo, rotuloDoBotao } from "./AvisoDocumento";
 
 describe("aviso de documentação enviada", () => {
   it("separa o evento do cliente no título do banco", () => {
@@ -11,9 +11,14 @@ describe("aviso de documentação enviada", () => {
     expect(linhasDoCorpo("Corretor Tabhata · Status INCOMPLETO: FAVOR ANALISAR"))
       .toEqual(["Corretor Tabhata", "Status INCOMPLETO: FAVOR ANALISAR"]);
   });
-  it("vale para conferência e esteira, não para aprovado ou devolvido", () => {
+  it("vale para conferência, aprovada e enviada ao CCA e esteira; devolvida segue o aviso comum", () => {
     expect(KINDS_DE_DOCUMENTO.has("document_review_requested")).toBe(true);
+    expect(KINDS_DE_DOCUMENTO.has("document_review_approved")).toBe(true);
     expect(KINDS_DE_DOCUMENTO.has("cca_pending")).toBe(true);
-    expect(KINDS_DE_DOCUMENTO.has("document_review_approved")).toBe(false);
+    expect(KINDS_DE_DOCUMENTO.has("document_review_returned")).toBe(false);
+  });
+  it("só a conferência pede 'Conferir'", () => {
+    expect(rotuloDoBotao("document_review_requested")).toBe("Conferir");
+    expect(rotuloDoBotao("document_review_approved")).toBe("Abrir");
   });
 });

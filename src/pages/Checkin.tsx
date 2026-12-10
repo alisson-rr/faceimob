@@ -275,27 +275,62 @@ export default function Checkin() {
             </div>
           )}
 
-          <div className="flex flex-wrap items-center gap-3">
+          {/* 10/12/2026: o check-in é o foco — botão verde grande e centralizado,
+              com um pulso leve; feito o check-in, vira "ATIVO" em amarelo. O
+              check-out fica embaixo, menor, em vermelho. */}
+          <div className="flex flex-col items-center gap-3 py-2 text-center">
+            {activeCheckin ? (
+              <div className="flex flex-col items-center gap-1" role="status">
+                <span className="flex items-center gap-3 rounded-full border-2 border-gold bg-gold/10 px-10 py-3 font-display text-3xl font-extrabold tracking-widest text-gold">
+                  <span className="relative flex h-3 w-3" aria-hidden>
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-gold opacity-75 motion-reduce:animate-none" />
+                    <span className="relative inline-flex h-3 w-3 rounded-full bg-gold" />
+                  </span>
+                  ATIVO
+                </span>
+                <span className="text-sm text-muted-foreground">
+                  {counts.data ? `${num(counts.data.today)} lead(s) hoje` : "Check-in ativo"}
+                </span>
+              </div>
+            ) : (
+              <Button
+                variant="success"
+                className="h-16 rounded-full px-12 text-lg font-bold motion-safe:animate-[pulse-leve_2.4s_ease-in-out_infinite] disabled:animate-none"
+                disabled={pendingAction === "checkin" || !activeShift || blocked}
+                aria-busy={pendingAction === "checkin"}
+                onClick={() => action("checkin")}
+              >
+                <LogIn className="h-6 w-6" /> Fazer check-in
+              </Button>
+            )}
             <Button
-              variant="highlight"
-              disabled={pendingAction === "checkin" || !activeShift || !!activeCheckin || blocked}
-              aria-busy={pendingAction === "checkin"}
-              onClick={() => action("checkin")}
-            >
-              <LogIn className="h-4 w-4" /> Fazer check-in
-            </Button>
-            <Button
-              variant="outline"
+              variant="destructive"
+              size="sm"
+              className="rounded-full px-5"
               disabled={pendingAction === "checkout" || !activeCheckin}
               aria-busy={pendingAction === "checkout"}
               onClick={() => action("checkout")}
             >
               <LogOut className="h-4 w-4" /> Check-out
             </Button>
-            {activeCheckin && (
-              <StatusBadge tone="success" icon={ShieldCheck} className="sm:ml-auto">
-                {counts.data ? `${num(counts.data.today)} lead(s) hoje` : "Check-in ativo"}
-              </StatusBadge>
+          </div>
+
+          {/* Leads recebidos logo abaixo do check-in (10/12/2026). */}
+          <div className="mx-auto w-full max-w-2xl">
+            <p className="mb-2 flex items-center justify-center gap-2 text-eyebrow">
+              <ShieldCheck className="h-4 w-4" aria-hidden /> Leads recebidos
+            </p>
+            <LeadCounter counts={counts.data ?? null} />
+            <p className="mt-1 text-center text-xs text-muted-foreground">
+              Atribuições da roleta, incluindo as que já saíram da sua mão
+            </p>
+            {/* O contador falha sozinho, sem derrubar o cartão do turno. */}
+            {counts.error && (
+              <p className="mt-2 text-center text-xs text-warning">
+                Não consegui atualizar o contador.{" "}
+                {describeError(counts.error, "O servidor não respondeu; tente de novo em instantes.")}{" "}
+                O check-in acima não depende deste número.
+              </p>
             )}
           </div>
 
@@ -311,18 +346,6 @@ export default function Checkin() {
 
       {fazCheckinExterno && <CheckinExterno selfId={userId} />}
 
-      <SectionCard title="Leads recebidos" description="Atribuições da roleta, incluindo as que já saíram da sua mão" icon={ShieldCheck}>
-        <LeadCounter counts={counts.data ?? null} />
-        {/* O contador falha sozinho, sem derrubar o cartão do turno — mas
-            travessão sem explicação é o mesmo "não sei" mudo de antes. */}
-        {counts.error && (
-          <p className="mt-2 text-xs text-warning">
-            Não consegui atualizar o contador.{" "}
-            {describeError(counts.error, "O servidor não respondeu; tente de novo em instantes.")}{" "}
-            O check-in acima não depende deste número.
-          </p>
-        )}
-      </SectionCard>
 
       {/* Este cartão fica FORA da comporta de cima porque `shifts` é a única
           consulta de que ele depende — mas por isso mesmo precisa dos três
@@ -341,18 +364,19 @@ export default function Checkin() {
             A lista está vazia por falha de leitura, não porque não há turno cadastrado.
           </p>
         ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          // Turnos centralizados (10/12/2026).
+          <div className="flex flex-wrap justify-center gap-3">
             {shiftList.map((shift) => {
               const record = (today.data ?? []).find((item) => item.shift_id === shift.id);
               const activeNow = shift.id === currentShift.data;
               return (
                 <div
                   key={shift.id}
-                  className={`relative rounded-xl border p-4 ${activeNow ? "gold-hairline border-gold" : "border-border"}`}
+                  className={`relative w-full rounded-xl border p-4 text-center sm:w-72 ${activeNow ? "gold-hairline border-gold" : "border-border"}`}
                 >
-                  <div className="mb-2 flex items-center justify-between gap-2">
+                  <div className="mb-2 flex flex-col items-center gap-1.5">
                     <span className="font-semibold">{shift.label}</span>
-                    <span className="flex flex-wrap items-center justify-end gap-1.5">
+                    <span className="flex flex-wrap items-center justify-center gap-1.5">
                       {activeNow && <StatusBadge tone="live">Turno ativo</StatusBadge>}
                       {record && (
                         <StatusBadge tone={record.checked_out_at ? "neutral" : "success"}>
