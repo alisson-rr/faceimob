@@ -5,7 +5,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { avisarLead, avisarQueda } from "@/components/ui/avisos";
+import { avisarQueda } from "@/components/ui/avisos";
+import { avisarLeadNaFila } from "@/components/engagement/AvisoLeadNaFila";
+import { KINDS_DE_DOCUMENTO, avisarDocumento } from "@/components/engagement/AvisoDocumento";
 import { toast } from "@/components/ui/sonner";
 import { textoDeDesfechoRuim } from "@/lib/dealStatus";
 import { dateTime, num } from "@/lib/format";
@@ -139,17 +141,19 @@ export default function NotificationBell() {
           const nova = payload.new as { kind?: unknown; title?: unknown; body?: unknown; link?: unknown };
           if (nova.kind === "lead_new_admin" && typeof nova.title === "string") {
             const link = typeof nova.link === "string" ? nova.link : "/leads";
-            avisarLead(nova.title, {
-              descricao: typeof nova.body === "string" ? nova.body : undefined,
-              frase: "Mais um lead chegando! 🔥",
-              acao: { label: "Abrir", onClick: () => navigateRef.current(resolveLink(link)) },
-            });
+            // 10/12/2026: mesma cara animada do popup do corretor (PR 320).
+            avisarLeadNaFila(nova.title, typeof nova.body === "string" ? nova.body : undefined,
+              () => navigateRef.current(resolveLink(link)));
           }
           if (typeof nova.kind === "string" && POPUP_KINDS.has(nova.kind) && typeof nova.title === "string") {
             const link = typeof nova.link === "string" ? nova.link : "/pipeline";
             // Negócio que caiu (OFF, distrato, queda, reprovado) sai em vermelho.
             const corpo = typeof nova.body === "string" ? nova.body : "";
-            if (textoDeDesfechoRuim(`${nova.title} ${corpo}`)) {
+            // 10/12/2026: documentação enviada ganha cartão próprio (verde-água),
+            // diferente do aprovado e do lead para ninguém confundir.
+            if (KINDS_DE_DOCUMENTO.has(nova.kind)) {
+              avisarDocumento(nova.title, corpo || undefined, () => navigateRef.current(resolveLink(link)));
+            } else if (textoDeDesfechoRuim(`${nova.title} ${corpo}`)) {
               avisarQueda(nova.title, corpo || undefined);
             } else toast(nova.title, {
               description: typeof nova.body === "string" ? nova.body : undefined,
