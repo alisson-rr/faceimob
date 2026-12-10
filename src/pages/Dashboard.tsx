@@ -44,6 +44,7 @@ import { LeadershipReport } from "@/components/dashboard/LeadershipReport";
 import { ResumoDaDiretoria } from "@/components/dashboard/ResumoDaDiretoria";
 import { FunilPorEtapasPanel } from "@/components/dashboard/FunilPorEtapasPanel";
 import { esteiraDoMes } from "@/components/dashboard/esteiraDoMes";
+import { SeuLinkDoSite } from "@/components/central/SeuLinkDoSite";
 
 /**
  * Primeira tela depois do login: a leitura do mes em indicadores, graficos e
@@ -366,6 +367,9 @@ export default function Dashboard() {
       {header}
 
       <div className="flex flex-col gap-5">
+        {/* Link do site do sócio (0380): o contato que chega por ele vai direto para ele. */}
+        {user?.id && roles.includes("partner") && <SeuLinkDoSite userId={user.id} />}
+
         {/* Funil em evidência (pedido de 21/11/2026): para a liderança os cartões
             ficam recolhidos abaixo dele; quem não tem funil vê os cartões abertos. */}
         {temFunil ? (
