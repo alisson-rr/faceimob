@@ -156,7 +156,7 @@ begin
     case when v_corretor is not null then now() end,
     null,
     case when v_corretor is not null then now() + make_interval(hours => coalesce(v_hours, 24)) end,
-    case when v_corretor is not null then now() end
+    now()  -- last_activity_at é obrigatório (padrão now() da 0005)
   )
   on conflict (external_id) where external_id is not null do nothing
   returning id into v_lead;
