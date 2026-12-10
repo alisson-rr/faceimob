@@ -192,7 +192,7 @@ export default function CentralCorretor() {
       </div>
 
       {/* 0379: link do site que manda o contato direto para o corretor. */}
-      {user?.id && roles.includes("broker") && <SeuLinkDoSite userId={user.id} />}
+      {user?.id && (roles.includes("broker") || roles.includes("partner")) && <SeuLinkDoSite userId={user.id} />}
 
       {links.isError && (
         <p role="alert" className="text-sm text-destructive">
