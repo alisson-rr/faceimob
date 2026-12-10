@@ -485,11 +485,13 @@ export default function LeadDetailModal({
           )}
           {temMaisAcoes && (
             <Button
-              size="sm" variant="outline" className="w-9 px-0"
-              aria-expanded={maisAcoes} aria-controls={maisAcoesId} title="Mais ações"
+              size="sm" variant="outline"
+              aria-expanded={maisAcoes} aria-controls={maisAcoesId}
               onClick={() => setMaisAcoes((aberto) => !aberto)}
             >
-              <MoreHorizontal className="h-4 w-4" aria-hidden /><span className="sr-only">Mais ações</span>
+              {/* Texto visível (10/12/2026): só os "⋯" os corretores não achavam
+                  Repassar, Reativar, E-mail, Vincular e Encerrar. */}
+              <MoreHorizontal className="h-4 w-4" aria-hidden /> Mais opções
             </Button>
           )}
           {/* `convert_lead_to_deal` exige dono, gestor do dono ou admin (0028):
