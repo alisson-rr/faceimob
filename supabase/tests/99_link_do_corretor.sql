@@ -12,6 +12,10 @@ begin
 end;
 $$;
 
+-- Os testes rodam na mesma sessão: sem isto, o papel deixado por um teste
+-- anterior barra a troca de status do perfil (trava da 0287).
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);
+
 do $$
 declare
   cor     uuid := '00000000-0000-0000-0000-000003790001';
