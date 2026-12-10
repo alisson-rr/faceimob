@@ -1037,3 +1037,21 @@ html:not(.light) .tema-aco [data-destaque] {
   .vidro-anel-gira { animation: none; }
   .vidro-acao:hover { transform: none; }
 }
+
+/* Avisos em cartão (lead na fila, documentação, 10/12/2026): fundo desfocado
+   enquanto houver algum aberto. A classe sai em `avisoEmCartao.tsx`. */
+body.avisos-abertos::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  background: rgb(0 0 0 / 0.35);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* Pulso leve do botão de check-in (10/12/2026). */
+@keyframes pulse-leve {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 hsl(var(--success) / 0.45); }
+  50% { transform: scale(1.04); box-shadow: 0 0 0 12px hsl(var(--success) / 0); }
+}

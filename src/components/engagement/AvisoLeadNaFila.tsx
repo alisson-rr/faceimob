@@ -2,7 +2,7 @@ import { MotionConfig, motion } from "framer-motion";
 import { BellRing, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { toast } from "@/components/ui/sonner";
+import { avisoEmCartao } from "./avisoEmCartao";
 
 /** Selo branco com escrita azul, o mesmo do popup do corretor (`LeadNovoCartao`). */
 const SELO = "border-white bg-white font-semibold text-[hsl(213_67%_40%)] [.light_&]:border-primary/30";
@@ -27,7 +27,7 @@ function AvisoLeadNaFila({ titulo, corpo, onAbrir, onFechar }: {
     <MotionConfig reducedMotion="user">
       <div
         role="status"
-        className="relative w-[356px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-primary/60 bg-card p-4 text-center text-card-foreground shadow-2xl"
+        className="relative w-full overflow-hidden rounded-2xl border border-primary/60 bg-card p-5 text-center text-card-foreground shadow-2xl"
       >
         <button
           type="button" onClick={onFechar} aria-label="Fechar aviso"
@@ -85,11 +85,11 @@ function AvisoLeadNaFila({ titulo, corpo, onAbrir, onFechar }: {
  * sozinho, para não travar a tela em dia de muito lead.
  */
 export function avisarLeadNaFila(titulo: string, corpo: string | undefined, abrir: () => void) {
-  return toast.custom((id) => (
+  return avisoEmCartao((fechar) => (
     <AvisoLeadNaFila
       titulo={titulo} corpo={corpo}
-      onFechar={() => toast.dismiss(id)}
-      onAbrir={() => { toast.dismiss(id); abrir(); }}
+      onFechar={fechar}
+      onAbrir={() => { fechar(); abrir(); }}
     />
-  ), { duration: 15_000 });
+  ), 15_000);
 }

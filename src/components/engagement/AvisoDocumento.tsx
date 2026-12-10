@@ -1,7 +1,7 @@
 import { MotionConfig, motion } from "framer-motion";
 import { FileSearch, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { toast } from "@/components/ui/sonner";
+import { avisoEmCartao } from "./avisoEmCartao";
 
 /**
  * Avisos de documentação (10/12/2026): enviada para conferência, aprovada e
@@ -39,7 +39,7 @@ function AvisoDocumento({ titulo, corpo, botao, onAbrir, onFechar }: {
       <div
         role="status"
         style={{ borderColor: VERDE_AGUA }}
-        className="relative w-[356px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border bg-card p-4 text-card-foreground shadow-2xl"
+        className="relative w-full overflow-hidden rounded-2xl border bg-card p-5 text-card-foreground shadow-2xl"
       >
         <button
           type="button" onClick={onFechar} aria-label="Fechar aviso"
@@ -87,11 +87,11 @@ function AvisoDocumento({ titulo, corpo, botao, onAbrir, onFechar }: {
 
 /** Aviso de documentação enviada, no canto e sem travar a tela, some em 12 s. */
 export function avisarDocumento(titulo: string, corpo: string | undefined, abrir: () => void, botao = "Abrir") {
-  return toast.custom((id) => (
+  return avisoEmCartao((fechar) => (
     <AvisoDocumento
       titulo={titulo} corpo={corpo} botao={botao}
-      onFechar={() => toast.dismiss(id)}
-      onAbrir={() => { toast.dismiss(id); abrir(); }}
+      onFechar={fechar}
+      onAbrir={() => { fechar(); abrir(); }}
     />
-  ), { duration: 12_000 });
+  ), 12_000);
 }
