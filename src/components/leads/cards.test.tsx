@@ -472,7 +472,7 @@ describe("LeadDetailModal · ações que o banco aceita", () => {
     const { cleanup } = await abrir({ assigned_to: "eu", broker_name: "Eu", status: "attending" });
     try {
       // Modelo A: Repassar mora no menu "⋯", a um clique.
-      const mais = botao(/mais ações/i);
+      const mais = botao(/mais opções/i);
       expect(mais, "o menu ⋯ precisa existir para quem pode repassar").toBeTruthy();
       await act(async () => { mais!.click(); });
       expect(botao(/repassar lead/i)).toBeTruthy();
