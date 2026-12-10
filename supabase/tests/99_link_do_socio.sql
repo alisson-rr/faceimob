@@ -26,6 +26,8 @@ begin
     (cca,   'cca@s380.test',   '{"full_name":"Cca Link 380"}');
   insert into public.user_roles (profile_id, role) values (socio, 'partner'), (cca, 'cca') on conflict do nothing;
   update public.profiles set status = 'active' where id in (socio, cca);
+  -- Conta nova pode nascer com o papel de corretor: o controle fica só com CCA.
+  delete from public.user_roles where profile_id = cca and role <> 'cca';
 
   insert into site.leads (name, phone, source, corretor)
   values ('Cliente Do Socio', '51990380001', 'contact_form',
