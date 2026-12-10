@@ -23,6 +23,7 @@ declare
   v_slug  text;
   v_saiu  text;
   v_lead  public.leads;
+  v_site  uuid;
   v_n     int;
 begin
   insert into auth.users (id, email, raw_user_meta_data) values
@@ -38,10 +39,11 @@ begin
 
   -- 1. Código vindo do site.
   insert into site.leads (name, phone, source, page_url, corretor)
-  values ('Cliente Link A', '51990379001', 'contact_form', 'https://faceimob.com.br/imoveis', upper(v_slug));
-  select * into v_lead from public.leads where phone = '51990379001';
+  values ('Cliente Link A', '51990379001', 'contact_form', 'https://faceimob.com.br/imoveis', upper(v_slug)) returning id into v_site;
+  select * into v_lead from public.leads where external_id = 'site:' || v_site;
   perform pg_temp.ok(v_lead.assigned_to = cor and v_lead.status = 'assigned',
-    'lead do link vai direto ao corretor (código em maiúsculas também vale)');
+    format('lead do link vai direto ao corretor (código em maiúsculas também vale) [lead=%s status=%s dono=%s slug=%s ativo=%s]',
+           v_lead.id, v_lead.status, v_lead.assigned_to, v_slug, public.corretor_do_link(v_slug)));
   perform pg_temp.ok(v_lead.attend_deadline is null, 'lead do link não tem cronômetro');
   perform pg_temp.ok(v_lead.next_action_at > now(), 'lead do link nasce com próxima ação, como o repasse');
   perform pg_temp.ok(
@@ -62,29 +64,29 @@ begin
 
   -- 2. Sem a coluna, vale o ?corretor= da página de origem.
   insert into site.leads (name, phone, source, page_url)
-  values ('Cliente Link B', '51990379002', 'whatsapp_button', 'https://faceimob.com.br/?corretor=' || v_slug);
-  select * into v_lead from public.leads where phone = '51990379002';
+  values ('Cliente Link B', '51990379002', 'whatsapp_button', 'https://faceimob.com.br/?corretor=' || v_slug) returning id into v_site;
+  select * into v_lead from public.leads where external_id = 'site:' || v_site;
   perform pg_temp.ok(v_lead.assigned_to = cor and v_lead.status = 'assigned',
     'sem o campo, o ?corretor= da página leva ao corretor');
 
   -- 3. Código que não existe: segue o caminho de sempre (roleta).
   insert into site.leads (name, phone, source, corretor)
-  values ('Cliente Sem Dono', '51990379003', 'contact_form', 'ninguem-com-esse-nome-379');
-  select * into v_lead from public.leads where phone = '51990379003';
+  values ('Cliente Sem Dono', '51990379003', 'contact_form', 'ninguem-com-esse-nome-379') returning id into v_site;
+  select * into v_lead from public.leads where external_id = 'site:' || v_site;
   perform pg_temp.ok(v_lead.id is not null and not (v_lead.raw_payload ? 'link_do_corretor')
     and v_lead.assigned_to is distinct from cor,
     'código desconhecido não trava o lead: vai para a roleta');
 
   -- 4. Corretor que saiu (perfil não ativo): o lead não fica preso com ele.
   insert into site.leads (name, phone, source, corretor)
-  values ('Cliente Do Que Saiu', '51990379004', 'contact_form', v_saiu);
-  select * into v_lead from public.leads where phone = '51990379004';
+  values ('Cliente Do Que Saiu', '51990379004', 'contact_form', v_saiu) returning id into v_site;
+  select * into v_lead from public.leads where external_id = 'site:' || v_site;
   perform pg_temp.ok(v_lead.id is not null and v_lead.assigned_to is distinct from saiu,
     'link de corretor inativo cai na roleta');
 
   -- 5. Lead comum do site continua na roleta.
-  insert into site.leads (name, phone, source) values ('Cliente Comum', '51990379005', 'contact_form');
-  select * into v_lead from public.leads where phone = '51990379005';
+  insert into site.leads (name, phone, source) values ('Cliente Comum', '51990379005', 'contact_form') returning id into v_site;
+  select * into v_lead from public.leads where external_id = 'site:' || v_site;
   perform pg_temp.ok(v_lead.id is not null and not (v_lead.raw_payload ? 'link_do_corretor'),
     'lead do site sem link segue como antes');
 end;
