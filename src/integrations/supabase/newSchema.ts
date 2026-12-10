@@ -783,7 +783,7 @@ export async function listLeadsReativados3c(intervalo: { de: string; ate: string
       .in("kind", ["visita_3c_pendente", "interessado_3c_roleta"])
       .gte("created_at", intervalo.de).lt("created_at", intervalo.ate),
     db.from("lead_events").select("lead_id,created_at")
-      .eq("kind", "voice_ai_call").eq("detail->>desfecho", "agendado")
+      .eq("kind", "voice_ai_call").in("detail->>desfecho", ["agendado", "interessado"])
       .gte("created_at", intervalo.de).lt("created_at", intervalo.ate),
   ]);
   if (reativadosRes.error) throw dbError("lead_events", reativadosRes.error);
