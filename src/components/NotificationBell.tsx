@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { avisarQueda } from "@/components/ui/avisos";
 import { avisarLeadNaFila } from "@/components/engagement/AvisoLeadNaFila";
-import { KINDS_DE_DOCUMENTO, avisarDocumento } from "@/components/engagement/AvisoDocumento";
+import { KINDS_DE_DOCUMENTO, avisarDocumento, rotuloDoBotao } from "@/components/engagement/AvisoDocumento";
 import { toast } from "@/components/ui/sonner";
 import { textoDeDesfechoRuim } from "@/lib/dealStatus";
 import { dateTime, num } from "@/lib/format";
@@ -152,7 +152,7 @@ export default function NotificationBell() {
             // 10/12/2026: documentação enviada ganha cartão próprio (verde-água),
             // diferente do aprovado e do lead para ninguém confundir.
             if (KINDS_DE_DOCUMENTO.has(nova.kind)) {
-              avisarDocumento(nova.title, corpo || undefined, () => navigateRef.current(resolveLink(link)));
+              avisarDocumento(nova.title, corpo || undefined, () => navigateRef.current(resolveLink(link)), rotuloDoBotao(nova.kind));
             } else if (textoDeDesfechoRuim(`${nova.title} ${corpo}`)) {
               avisarQueda(nova.title, corpo || undefined);
             } else toast(nova.title, {
