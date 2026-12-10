@@ -6,6 +6,14 @@ import { brl } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /**
+ * Legibilidade dos campos (10/12/2026, opção C): os corretores não enxergavam
+ * o que estava escrito (texto de 12 px, fino). Rótulo dourado em caixa alta e
+ * valor maior, em negrito, sobre fundo destacado com faixa dourada à esquerda.
+ */
+const ROTULO = "text-xs font-semibold uppercase tracking-wide text-gold";
+const CAMPO = "mt-1 border-l-[3px] border-l-gold bg-secondary text-[15px] font-semibold text-foreground md:text-[15px]";
+
+/**
  * Campos do formulário de negócio.
  *
  * Cada um recebe o `id` de fora (o `useId` do modal) para que `<Label htmlFor>`
@@ -36,9 +44,9 @@ export function TextField({ id, label, value, onChange, type, onBlur, inputMode,
 }) {
   return (
     <div>
-      <Label htmlFor={id} className="text-eyebrow">{label}</Label>
+      <Label htmlFor={id} className={ROTULO}>{label}</Label>
       <Input
-        id={id} type={type} value={value ?? ""} className="mt-1 text-xs"
+        id={id} type={type} value={value ?? ""} className={CAMPO}
         inputMode={inputMode} maxLength={maxLength}
         aria-invalid={Boolean(error) || undefined}
         aria-describedby={error ? `${id}-error` : undefined}
@@ -64,9 +72,9 @@ export function MoneyField({ id, label, value, onChange, disabled, hint }: {
 }) {
   return (
     <div>
-      <Label htmlFor={id} className="text-eyebrow">{label}</Label>
+      <Label htmlFor={id} className={ROTULO}>{label}</Label>
       <Input
-        id={id} inputMode="numeric" className="mt-1 text-xs tabular-nums" placeholder="R$ 0,00"
+        id={id} inputMode="numeric" className={cn(CAMPO, "tabular-nums")} placeholder="R$ 0,00"
         disabled={disabled}
         aria-describedby={hint ? `${id}-hint` : undefined}
         value={value ? brl(value, { cents: true }) : ""}
@@ -86,9 +94,9 @@ export function ChoiceField({ id, label, value, onChange, options }: {
 }) {
   return (
     <div>
-      <Label htmlFor={id} className="text-eyebrow">{label}</Label>
+      <Label htmlFor={id} className={ROTULO}>{label}</Label>
       <Select value={value || options[0]} onValueChange={onChange}>
-        <SelectTrigger id={id} className="mt-1 text-xs"><SelectValue /></SelectTrigger>
+        <SelectTrigger id={id} className={CAMPO}><SelectValue /></SelectTrigger>
         <SelectContent>
           {options.map((option) => <SelectItem key={option} value={option}>{option}</SelectItem>)}
         </SelectContent>
@@ -134,7 +142,7 @@ export function PersonField({ id, label, value, fallbackName, options, onChange,
           usa leitor de tela ouvia um número no lugar do nome. Percentual é
           informação SOBRE o campo — `aria-describedby` é onde ela cabe. */}
       <div className="flex flex-wrap items-baseline gap-1">
-        <Label htmlFor={id} className="text-eyebrow">{label}</Label>
+        <Label htmlFor={id} className={ROTULO}>{label}</Label>
         {/* `text-xs` (12 px) e não só `normal-case`: a exceção do piso
             tipográfico é a FORMA — caixa alta com `tracking >= 0.1em` —, e não
             o número. Tirando a caixa alta de `.text-eyebrow` sobrava texto
@@ -152,7 +160,7 @@ export function PersonField({ id, label, value, fallbackName, options, onChange,
         value={value || (optional ? NONE : "")}
         onValueChange={(next) => onChange(next === NONE ? null : next)}
       >
-        <SelectTrigger id={id} aria-describedby={hint ? hintId : undefined} className="mt-1 text-xs">
+        <SelectTrigger id={id} aria-describedby={hint ? hintId : undefined} className={CAMPO}>
           <SelectValue placeholder={optional ? "Nenhum" : "Escolher"} />
         </SelectTrigger>
         <SelectContent className="max-h-80">
