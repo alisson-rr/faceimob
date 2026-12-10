@@ -10,6 +10,7 @@ import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { LoadingState } from "@/components/shared";
+import { SeuLinkDoSite } from "@/components/central/SeuLinkDoSite";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { listarLinksDoCorretor, progressoDaUniversidade } from "@/integrations/supabase/central";
@@ -108,7 +109,7 @@ function CartaoAnimado({ to, icone, titulo, texto, rodape, tom }: {
  * atalhos vêm do schema `site` (editados no painel do site, Área Corretor).
  */
 export default function CentralCorretor() {
-  const { user, profile } = useAuth();
+  const { user, profile, roles } = useAuth();
   const [gruposAbertos, setGruposAbertos] = useState(false);
 
   const links = useQuery({ queryKey: ["central", "links"], queryFn: listarLinksDoCorretor });
@@ -189,6 +190,9 @@ export default function CentralCorretor() {
           </Card>
         </Link>
       </div>
+
+      {/* 0379: link do site que manda o contato direto para o corretor. */}
+      {user?.id && roles.includes("broker") && <SeuLinkDoSite userId={user.id} />}
 
       {links.isError && (
         <p role="alert" className="text-sm text-destructive">
