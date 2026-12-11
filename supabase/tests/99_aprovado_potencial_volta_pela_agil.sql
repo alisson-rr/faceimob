@@ -19,8 +19,14 @@ begin
     returning id into v_deal;
   insert into public.deal_participants (deal_id, profile_id, role, ordinal)
     values (v_deal, cor, 'broker', 1) on conflict do nothing;
-  update public.deals set document_review_status = 'approved' where id = v_deal;
   insert into public.cca_cases (deal_id, status, submitted_at, decided_at) values (v_deal, 'approved', now(), now());
+  -- Status 2 e conferência gravados depois do caso, como a CCA faz: o insert
+  -- do negócio não fixa o Status 2 (os gatilhos de entrada o normalizam).
+  perform set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);
+  update public.deals set status_detail = 'APROVADO POTENCIAL', document_review_status = 'approved' where id = v_deal;
+  if (select public.status2_chave(status_detail) from public.deals where id = v_deal) <> 'APROVADO POTENCIAL' then
+    raise exception 'FALHOU: montagem — Status 2 ficou %', (select status_detail from public.deals where id = v_deal);
+  end if;
 
   perform set_config('request.jwt.claims', json_build_object('sub', cor, 'role', 'authenticated')::text, true);
 
