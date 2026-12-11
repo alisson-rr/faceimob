@@ -340,4 +340,13 @@ describe("DealDocumentUpload — aba Negócio (10/10/2026)", () => {
       expect(acoes).not.toContain("Enviar análise p/ virar negócio");
     },
   );
+  it("em APROVADO POTENCIAL o corretor envia pela Esteira Ágil e virar negócio fica fechado (0382)", async () => {
+    h.status = "approved";
+    h.papeis = ["broker"];
+    h.caseStatus = "approved";
+    const acoes = await montarParte("acoes", { statusDetail: "APROVADO POTENCIAL" });
+    expect(acoes).toContain("Esteira Ágil");
+    expect(acoes).not.toContain("já foi aprovada");
+    expect(acoes).not.toContain("Enviar análise p/ virar negócio");
+  });
 });
