@@ -775,10 +775,16 @@
 .deal-tone-violet { --deal-accent: 250 55% 62%; }
 .deal-tone-cyan { --deal-accent: var(--info); }
 .deal-tone-warning { --deal-accent: var(--warning); }
+/* 10/12/2026 (opção C): o branco com texto fino não era lido nos monitores
+   dos corretores. Campo destacado com faixa dourada à esquerda e valor em
+   negrito de 16 px; o rótulo dourado vem de `pipeline/fields.tsx`. */
 .deal-form-claro :is(input:not([type="checkbox"]):not([type="radio"]), textarea, [role="combobox"], .deal-readout) {
-  border-color: hsl(220 13% 80%);
-  background-color: hsl(0 0% 100%);
-  color: hsl(222 45% 8%);
+  border-color: hsl(var(--border));
+  border-left: 3px solid hsl(var(--gold));
+  background-color: hsl(var(--secondary));
+  color: hsl(var(--foreground));
+  font-size: 1rem;
+  font-weight: 600;
   box-shadow: none;
 }
 .deal-form-claro :is(input:not([type="checkbox"]):not([type="radio"]), textarea, [role="combobox"]):focus-visible {
@@ -786,7 +792,7 @@
   box-shadow: 0 0 0 2px hsl(var(--deal-accent, var(--primary)) / 0.35);
 }
 .deal-form-claro :is(input, textarea)::placeholder,
-.deal-form-claro [role="combobox"][data-placeholder] > span { color: hsl(220 9% 55%); }
+.deal-form-claro [role="combobox"][data-placeholder] > span { color: hsl(var(--muted-foreground)); font-weight: 400; }
 .deal-form-claro fieldset:has(> legend.text-eyebrow) {
   margin-top: 16px;
   padding: 0;
