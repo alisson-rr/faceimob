@@ -775,13 +775,12 @@
 .deal-tone-violet { --deal-accent: 250 55% 62%; }
 .deal-tone-cyan { --deal-accent: var(--info); }
 .deal-tone-warning { --deal-accent: var(--warning); }
-/* 10/12/2026 (opção C): o branco com texto fino não era lido nos monitores
-   dos corretores. Campo destacado com faixa dourada à esquerda e valor em
-   negrito de 16 px; o rótulo dourado vem de `pipeline/fields.tsx`. */
+/* 10/12/2026 (opção A): o branco com texto fino não era lido nos monitores
+   dos corretores. Campo escuro com borda bem visível e valor em negrito de
+   16 px; o rótulo vem de `pipeline/fields.tsx`. */
 .deal-form-claro :is(input:not([type="checkbox"]):not([type="radio"]), textarea, [role="combobox"], .deal-readout) {
-  border-color: hsl(var(--border));
-  border-left: 3px solid hsl(var(--gold));
-  background-color: hsl(var(--secondary));
+  border-color: hsl(var(--foreground) / 0.35);
+  background-color: hsl(var(--background));
   color: hsl(var(--foreground));
   font-size: 1rem;
   font-weight: 600;
