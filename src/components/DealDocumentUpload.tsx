@@ -798,16 +798,21 @@ export default function DealDocumentUpload({
   const casoEmAnalise = caseStatus === "under_review" || caseStatus === "sent_to_agency" || caseStatus === "sent_to_developer";
   const pendenciaDeVirar = pendenteParaVirar || (caseStatus === "pending_documents" && review?.review_esteira === "virar");
   const reenvioPendente = emPendencia && (!casoEmAnalise || pendenciaPeloStatus2) && !pendenciaDeVirar;
-  const agilBloqueio = reenvioIncompleto || reenvioPendente ? null
+  // APROVADO POTENCIAL (0382, 11/12/2026) ainda não é aprovado de fato: o
+  // corretor reenvia pela Esteira Ágil e a análise p/ virar negócio fica fechada.
+  const aprovadoPotencial = bareStatus(statusDetail ?? "") === "APROVADO POTENCIAL" && status !== "pending";
+  const agilBloqueio = reenvioIncompleto || reenvioPendente || aprovadoPotencial ? null
     : status === "approved" || caseStatus === "approved"
       ? "A documentação já foi aprovada: o próximo envio é a análise p/ virar negócio."
       : null;
   const virarBloqueio = reenvioIncompleto
     ? "Em INCOMPLETO o reenvio vai pela Esteira Ágil."
+    : aprovadoPotencial
+    ? "Em APROVADO POTENCIAL o envio é pela Esteira Ágil: a análise p/ virar negócio só vale com o crédito aprovado de fato."
     : virarBlockReason(caseStatus, review?.review_esteira, pendenteParaVirar);
   // Aba Negócio (10/10/2026): cada esteira tem o seu toggle. A Ágil vale até a
   // aprovação; a análise p/ virar negócio só aparece depois dela.
-  const livreParaEnviar = reenvioIncompleto || reenvioPendente || status === "draft" || status === "returned";
+  const livreParaEnviar = reenvioIncompleto || reenvioPendente || aprovadoPotencial || status === "draft" || status === "returned";
   const podeAgil = canSubmit && agilBloqueio === null && livreParaEnviar;
   const podeVirar = canSubmit && virarBloqueio === null && (livreParaEnviar || status === "approved" || pendenteParaVirar);
   const enviosAgil = envios.filter((envio) => envio.esteira === "agil");
