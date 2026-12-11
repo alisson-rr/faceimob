@@ -6,12 +6,13 @@ import { brl } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /**
- * Legibilidade dos campos (10/12/2026, opção C): os corretores não enxergavam
- * o que estava escrito (texto de 12 px, fino). Rótulo dourado em caixa alta e
- * valor em text-base (16 px), em negrito, sobre fundo destacado com faixa dourada à esquerda.
+ * Legibilidade dos campos (10/12/2026, opção A): os corretores não enxergavam
+ * o que estava escrito (texto de 12 px, fino). Rótulo mais claro e valor em
+ * negrito de 16 px; o fundo e a borda do formulário do negócio vêm de
+ * `.deal-form-claro` em `index.css`.
  */
-const ROTULO = "text-xs font-semibold uppercase tracking-wide text-gold";
-const CAMPO = "mt-1 border-l-[3px] border-l-gold bg-secondary text-base font-semibold text-foreground md:text-base";
+const ROTULO = "text-sm font-semibold text-foreground/85";
+const CAMPO = "mt-1 text-base font-semibold text-foreground md:text-base";
 
 /**
  * Campos do formulário de negócio.
