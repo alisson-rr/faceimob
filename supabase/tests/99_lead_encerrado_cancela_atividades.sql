@@ -41,7 +41,7 @@ begin
   end if;
   raise notice '  ok  lead descartado cancela só as atividades abertas dele';
 
-  update public.leads set status = 'lost' where id = v_outro;
+  update public.leads set status = 'lost', lost_at = now() where id = v_outro;
   if (select status from public.tasks where id = t_outro) <> 'cancelled' then
     raise exception 'FALHOU: atividade aberta do lead perdido deveria ser cancelada';
   end if;
